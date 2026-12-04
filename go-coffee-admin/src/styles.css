@@ -999,6 +999,55 @@ ol {
   font-weight: 500;
 }
 
+/* ---------- Ayuda en línea ---------- */
+.pa-ayuda {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  margin-left: 0.2rem;
+  border-radius: 50%;
+  background: var(--neutro-fondo);
+  color: var(--pa-texto-suave);
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: help;
+  vertical-align: middle;
+}
+
+.pa-ayuda::after {
+  content: attr(data-ayuda);
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 50;
+  width: 16rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radio);
+  background: var(--pa-lateral);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  box-shadow: var(--sombra-grande);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.pa-ayuda:hover::after,
+.pa-ayuda:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+}
+
+
 /* ---------- Puntos de quiebre ---------- */
 @media (max-width: 1280px) {
   .pa-pagina {
