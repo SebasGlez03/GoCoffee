@@ -20,6 +20,9 @@ export function PlanCard({ plan }: { plan: Plan }) {
           <span aria-hidden="true">📦</span> {DETALLE_FRECUENCIA[plan.frecuenciaEntrega]}
         </li>
         <li>
+          <span aria-hidden="true">⚙️</span> Elige tu molienda al suscribirte
+        </li>
+        <li>
           <span aria-hidden="true">⏸️</span> Pausa, salta o cancela cuando quieras
         </li>
       </ul>

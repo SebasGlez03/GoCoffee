@@ -32,6 +32,7 @@ export class SuscripcionMemoriaRepository implements SuscripcionRepository {
       usuarioId: entidad.usuarioId,
       ciclos: entidad.ciclos,
       diaSemanaEntrega: entidad.diaSemanaEntrega,
+      tipoMolienda: entidad.tipoMolienda,
       direccionEntrega: entidad.direccionEntrega,
       estadoSuscripcion: entidad.estadoSuscripcion,
       fechaInicio: entidad.fechaInicio,

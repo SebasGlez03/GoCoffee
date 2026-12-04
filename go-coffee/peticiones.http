@@ -63,6 +63,7 @@ Authorization: Bearer {{token}}
 {
   "planId": 1,
   "diaSemanaEntrega": "LUNES",
+  "tipoMolienda": "MEDIA",
   "fechaInicio": "2027-01-04T00:00:00.000Z",
   "direccionEntrega": {
     "calle": "Av. Principal",

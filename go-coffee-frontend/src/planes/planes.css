@@ -157,3 +157,27 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 600px) {
+  .gc-hero {
+    padding: 1.5rem 0.5rem 0.5rem;
+  }
+
+  .gc-plan {
+    padding: 1.25rem;
+  }
+
+  .gc-plan__precio strong {
+    font-size: 1.75rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .gc-plan {
+    padding: 1rem;
+  }
+
+  .gc-pasos__lista li {
+    padding: 1.15rem;
+  }
+}

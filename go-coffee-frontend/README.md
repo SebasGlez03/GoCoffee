@@ -20,7 +20,7 @@ La dirección del servicio se configura **solo** en `.env`:
 VITE_API_URL=http://localhost:3000
 ```
 
-Después de cambiarla hay que reiniciar `npm run dev`. Si no hay `.env`, se usa `http://localhost:3000`.
+Después de cambiarla hay que reiniciar `npm run dev`. La variable es obligatoria: si falta, la aplicación muestra un error claro al arrancar en lugar de usar una dirección por omisión.
 
 ## Scripts
 

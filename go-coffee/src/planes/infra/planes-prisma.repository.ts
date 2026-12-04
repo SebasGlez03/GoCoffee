@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { PlanesRepository } from '../dominio/planes.repository';
 import { Plan } from '../../dominio/entidades';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import type { EstadoPlan } from '../../dominio/tipos';
+import type { Plan as PlanPrisma } from '@prisma/client';
+import type {
+  EstadoPlan,
+  FrecuenciaEntrega,
+} from '../../dominio/tipos';
 
 @Injectable()
 export class PlanPrismaRepository implements PlanesRepository {
@@ -70,7 +74,7 @@ export class PlanPrismaRepository implements PlanesRepository {
     return items.map((item) => this.toDomain(item));
   }
 
-  private toDomain(item: any): Plan {
+  private toDomain(item: PlanPrisma): Plan {
     return {
       idPlan: item.planId,
       nombre: item.nombre,
@@ -78,8 +82,8 @@ export class PlanPrismaRepository implements PlanesRepository {
       precio: item.precio,
       remplazadoPorId: item.remplazadoPorId ?? undefined,
       fechaCreacion: item.fechaCreacion,
-      estado: item.estado,
-      frecuenciaEntrega: item.frecuenciaEntrega,
+      estado: item.estado as EstadoPlan,
+      frecuenciaEntrega: item.frecuenciaEntrega as FrecuenciaEntrega,
     };
   }
 }

@@ -21,3 +21,17 @@
   color: var(--color-espresso);
   box-shadow: var(--shadow-sm);
 }
+
+@media (max-width: 600px) {
+  .gc-pestanas {
+    display: flex;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .gc-pestanas__boton {
+    flex: 1 0 auto;
+    padding: 0.45rem 0.8rem;
+    white-space: nowrap;
+  }
+}

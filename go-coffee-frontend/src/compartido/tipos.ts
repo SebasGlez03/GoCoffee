@@ -36,8 +36,11 @@ export type {
   RespuestaLogin,
   Rol,
   Sobre,
+  TipoMolienda,
   UsuarioPublico as Usuario,
 } from '@contrato';
+
+export { TIPOS_MOLIENDA } from '@contrato';
 
 export type Plan = Json<PlanRespuesta>;
 export type Suscripcion = Json<SuscripcionRespuesta>;

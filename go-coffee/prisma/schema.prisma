@@ -39,6 +39,7 @@ model Suscripcion {
   plan               Plan                          @relation(fields: [planId], references: [planId])
   planId             Int                           @map("planId")
   diaSemana          String
+  tipoMolienda       String                        @default("MEDIA")
   fechaInicio        DateTime                      @default(now())
   estadoSuscripcion  String
   motivoSuspension   String?

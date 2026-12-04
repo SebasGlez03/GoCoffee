@@ -7,6 +7,7 @@ import type {
   EstadoSuscripcion,
   FrecuenciaEntrega,
   Rol,
+  TipoMolienda,
 } from './tipos';
 
 export interface Usuario {
@@ -29,6 +30,7 @@ export interface Suscripcion {
     frecuenciaEntrega: FrecuenciaEntrega;
   };
   diaSemanaEntrega: DiaSemana;
+  tipoMolienda: TipoMolienda;
   fechaInicio: Date;
   direccionEntrega: DireccionEntrega;
   estadoSuscripcion: EstadoSuscripcion;

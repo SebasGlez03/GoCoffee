@@ -30,6 +30,16 @@ export type Rol = typeof ROLES[number];
 export const FRECUENCIAS_ENTREGA = ['SEMANAL', 'QUINCENAL', 'MENSUAL'] as const;
 export type FrecuenciaEntrega = typeof FRECUENCIAS_ENTREGA[number];
 
+export const TIPOS_MOLIENDA = [
+  'EXTRA-FINA',
+  'FINA',
+  'MEDIA-FINA',
+  'MEDIA',
+  'MEDIA-GRUESA',
+  'GRUESA',
+] as const;
+export type TipoMolienda = typeof TIPOS_MOLIENDA[number];
+
 export const DIAS_SEMANA = [
   'LUNES',
   'MARTES',

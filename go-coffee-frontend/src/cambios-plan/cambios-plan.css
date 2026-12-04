@@ -40,3 +40,17 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+@media (max-width: 600px) {
+  .gc-historial__elemento {
+    padding: 0.85rem;
+  }
+
+  .gc-historial__lateral {
+    width: 100%;
+  }
+
+  .gc-historial__lateral .gc-boton {
+    flex: 1 1 auto;
+  }
+}

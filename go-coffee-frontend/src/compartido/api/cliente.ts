@@ -12,7 +12,15 @@ import { almacen } from './token';
  * Ninguna pantalla importa axios: todas usan `api` a través de los
  * servicios de cada característica (planes.servicio.ts, etc.).
  */
-export const URL_API = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+const urlApi = import.meta.env.VITE_API_URL?.trim();
+
+if (!urlApi) {
+  throw new Error(
+    'Falta la variable de entorno VITE_API_URL. Copia .env.example a .env y define la URL del servicio (por ejemplo, http://localhost:3000).',
+  );
+}
+
+export const URL_API = urlApi.replace(/\/+$/, '');
 
 const http = axios.create({ baseURL: URL_API, timeout: 10000 });
 

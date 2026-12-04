@@ -38,3 +38,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 600px) {
+  .gc-suscripcion__encabezado {
+    flex-direction: column;
+  }
+
+  .gc-suscripcion__encabezado .gc-etiqueta {
+    align-self: flex-start;
+  }
+}

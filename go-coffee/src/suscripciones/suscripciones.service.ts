@@ -21,7 +21,9 @@ import {
   SuscripcionCanceladaError,
   SuscripcionNoEncontradaError,
   SuscripcionDuplicadaError,
+  TipoMoliendaInvalidoError,
 } from '../dominio/errores';
+import { TIPOS_MOLIENDA } from '../dominio/tipos';
 
 export type UsuarioSesion = Pick<Usuario, 'idUsuario' | 'rol'>;
 
@@ -77,6 +79,7 @@ export class SuscripcionesService {
       estadoSuscripcion: dto.estadoSuscripcion,
       direccionEntrega,
       diaSemanaEntrega: dto.diaSemanaEntrega,
+      tipoMolienda: dto.tipoMolienda,
       ciclos: [],
     });
   }
@@ -87,6 +90,12 @@ export class SuscripcionesService {
     }
     if (!dto.diaSemanaEntrega) {
       throw new DiaSemanaEntregadoVacio();
+    }
+    if (!dto.tipoMolienda || !TIPOS_MOLIENDA.includes(dto.tipoMolienda)) {
+      throw new TipoMoliendaInvalidoError(
+        dto.tipoMolienda ?? '',
+        TIPOS_MOLIENDA,
+      );
     }
     if (!dto.fechaInicio) {
       throw new FechaVacia();
@@ -161,6 +170,15 @@ export class SuscripcionesService {
     ) {
       throw new EstadoSuscripcionVacio();
     }
+    if (
+      modificacion.tipoMolienda != undefined &&
+      !TIPOS_MOLIENDA.includes(modificacion.tipoMolienda)
+    ) {
+      throw new TipoMoliendaInvalidoError(
+        modificacion.tipoMolienda,
+        TIPOS_MOLIENDA,
+      );
+    }
     if (modificacion.fechaInicio != undefined) {
       const fecha = new Date(modificacion.fechaInicio);
       if (fecha.getTime() < Date.now()) {
@@ -172,6 +190,9 @@ export class SuscripcionesService {
       ...suscripcionExistente,
       ...(modificacion.diaSemanaEntrega !== undefined && {
         diaSemanaEntrega: modificacion.diaSemanaEntrega,
+      }),
+      ...(modificacion.tipoMolienda !== undefined && {
+        tipoMolienda: modificacion.tipoMolienda,
       }),
       ...(modificacion.fechaInicio !== undefined && {
         fechaInicio: new Date(modificacion.fechaInicio),

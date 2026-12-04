@@ -12,6 +12,7 @@ import {
   ESTADOS_ENTREGA,
   ESTADOS_SUSCRIPCION,
   FRECUENCIAS_ENTREGA,
+  TIPOS_MOLIENDA,
 } from '../../dominio/tipos';
 import type {
   DiaSemana,
@@ -19,6 +20,7 @@ import type {
   EstadoEntrega,
   EstadoSuscripcion,
   FrecuenciaEntrega,
+  TipoMolienda,
 } from '../../dominio/tipos';
 import {
   SuscripcionDuplicadaError,
@@ -130,6 +132,7 @@ export class SuscripcionPrismaRepository implements SuscripcionRepository {
             connect: { planId: entidad.planId },
           },
           diaSemana: entidad.diaSemanaEntrega,
+          tipoMolienda: entidad.tipoMolienda,
           fechaInicio: entidad.fechaInicio,
           estadoSuscripcion: entidad.estadoSuscripcion,
           direccionEntrega: entidad.direccionEntrega
@@ -187,6 +190,7 @@ export class SuscripcionPrismaRepository implements SuscripcionRepository {
         where: { idSuscripcion: entidad.idSuscripcion },
         data: {
           diaSemana: entidad.diaSemanaEntrega,
+          tipoMolienda: entidad.tipoMolienda,
           fechaInicio: entidad.fechaInicio,
           estadoSuscripcion: entidad.estadoSuscripcion,
           direccionEntrega:
@@ -306,6 +310,11 @@ export class SuscripcionPrismaRepository implements SuscripcionRepository {
         item.diaSemana,
         DIAS_SEMANA,
         'diaSemana',
+      ),
+      tipoMolienda: validarValor<TipoMolienda>(
+        item.tipoMolienda,
+        TIPOS_MOLIENDA,
+        'tipoMolienda',
       ),
       fechaInicio: item.fechaInicio,
       direccionEntrega: item.direccionEntrega

@@ -92,6 +92,15 @@ export class FrecuenciaPlanInvalidoError extends ErrorDeValidacion {
   }
 }
 
+export class TipoMoliendaInvalidoError extends ErrorDeValidacion {
+  constructor(tipo: string, tiposValidos: readonly string[]) {
+    super(
+      `El tipo de molienda "${tipo}" no es válido; debe ser uno de: ${tiposValidos.join(', ')}.`,
+    );
+    this.name = 'TipoMoliendaInvalidoError'
+  }
+}
+
 export class EstadoPlanInvalidoError extends ErrorDeValidacion {
   constructor(estado: string, estadosValidos: string[]) {
     super(

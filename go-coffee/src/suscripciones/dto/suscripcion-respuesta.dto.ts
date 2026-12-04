@@ -34,6 +34,7 @@ export function aSuscripcion(s: Suscripcion): SuscripcionResponseDto {
     usuarioId: s.usuarioId,
     plan: s.plan ?? null,
     diaSemanaEntrega: s.diaSemanaEntrega,
+    tipoMolienda: s.tipoMolienda,
     fechaInicio: s.fechaInicio.toISOString(),
     direccionEntrega: s.direccionEntrega,
     estadoSuscripcion: s.estadoSuscripcion,

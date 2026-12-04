@@ -13,6 +13,7 @@ import {
   NOMBRE_DIA,
   NOMBRE_ESTADO_SUSCRIPCION,
   NOMBRE_FRECUENCIA,
+  NOMBRE_MOLIENDA,
   TONO_SUSCRIPCION,
   bolsas,
   fecha,
@@ -21,13 +22,15 @@ import {
 } from '../compartido/formato';
 import { useAccion } from '../compartido/hooks/useAccion';
 import { useConsulta } from '../compartido/hooks/useConsulta';
-import type { DiaSemana, Suscripcion } from '../compartido/tipos';
+import { TIPOS_MOLIENDA } from '../compartido/tipos';
+import type { DiaSemana, Suscripcion, TipoMolienda } from '../compartido/tipos';
 import { ConfirmarSalto } from '../entregas/ConfirmarSalto';
 import { saltarEntrega } from '../entregas/entregas.servicio';
 import { ListaEntregas, type FilaEntrega } from '../entregas/ListaEntregas';
 import { esFutura, fechaDeCiclo } from '../entregas/reglasEntrega';
 import {
   cambiarDiaEntrega,
+  cambiarMolienda,
   cancelarSuscripcion,
   pausarSuscripcion,
   reanudarSuscripcion,
@@ -80,6 +83,7 @@ function Contenido({
   const [porConfirmar, setPorConfirmar] = useState<Operacion | null>(null);
   const [porSaltar, setPorSaltar] = useState<FilaEntrega | null>(null);
   const [dia, setDia] = useState<DiaSemana>(suscripcion.diaSemanaEntrega);
+  const [molienda, setMolienda] = useState<TipoMolienda>(suscripcion.tipoMolienda);
   const { plan, estadoSuscripcion: estado } = suscripcion;
   const cancelada = estado === 'CANCELADA';
 
@@ -100,6 +104,15 @@ function Contenido({
       'dia',
       () => cambiarDiaEntrega(suscripcion.id, dia),
       `Tus próximas entregas llegarán en ${NOMBRE_DIA[dia].toLowerCase()}.`,
+    );
+    if (actualizada) alActualizar(actualizada);
+  }
+
+  async function guardarMolienda() {
+    const actualizada = await accion.ejecutar(
+      'molienda',
+      () => cambiarMolienda(suscripcion.id, molienda),
+      `Tu café se molerá ${NOMBRE_MOLIENDA[molienda].toLowerCase()} a partir de la próxima entrega.`,
     );
     if (actualizada) alActualizar(actualizada);
   }
@@ -184,6 +197,10 @@ function Contenido({
               </>
             )}
             <div>
+              <dt>Molienda</dt>
+              <dd>{NOMBRE_MOLIENDA[suscripcion.tipoMolienda]}</dd>
+            </div>
+            <div>
               <dt>Día de entrega</dt>
               <dd>{NOMBRE_DIA[suscripcion.diaSemanaEntrega]}</dd>
             </div>
@@ -227,6 +244,36 @@ function Contenido({
                 disabled={accion.ocupado || dia === suscripcion.diaSemanaEntrega}
               >
                 {accion.enCurso === 'dia' ? 'Guardando…' : 'Guardar día'}
+              </button>
+            </form>
+
+            <form
+              className="gc-formulario gc-formulario--en-linea"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void guardarMolienda();
+              }}
+            >
+              <Campo id="molienda-entrega" etiqueta="Tipo de molienda">
+                <select
+                  {...atributosCampo('molienda-entrega')}
+                  value={molienda}
+                  disabled={accion.ocupado}
+                  onChange={(e) => setMolienda(e.target.value as TipoMolienda)}
+                >
+                  {TIPOS_MOLIENDA.map((tipo) => (
+                    <option key={tipo} value={tipo}>
+                      {NOMBRE_MOLIENDA[tipo]}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+              <button
+                type="submit"
+                className="gc-boton gc-boton--secundario"
+                disabled={accion.ocupado || molienda === suscripcion.tipoMolienda}
+              >
+                {accion.enCurso === 'molienda' ? 'Guardando…' : 'Guardar molienda'}
               </button>
             </form>
 

@@ -956,6 +956,33 @@ ol {
   }
 }
 
+@media (max-width: 400px) {
+  .gc-pagina,
+  .gc-header__contenedor,
+  .gc-pie__contenedor {
+    width: calc(100% - 1.25rem);
+  }
+
+  .gc-tarjeta,
+  .gc-plan {
+    padding: 1rem;
+  }
+
+  .gc-acciones .gc-boton,
+  .gc-pagina__acciones .gc-boton,
+  .gc-dialogo__acciones .gc-boton {
+    flex: 1 1 100%;
+  }
+
+  .gc-dialogo {
+    padding: 1.15rem;
+  }
+
+  .gc-tabla {
+    font-size: 0.9rem;
+  }
+}
+
 /* ---------- Filtros (backoffice) ---------- */
 .gc-filtros {
   display: grid;

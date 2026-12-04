@@ -1,5 +1,10 @@
 import { api } from '../compartido/api/cliente';
-import type { CrearSuscripcionCuerpo, DiaSemana, Suscripcion } from '../compartido/tipos';
+import type {
+  CrearSuscripcionCuerpo,
+  DiaSemana,
+  Suscripcion,
+  TipoMolienda,
+} from '../compartido/tipos';
 
 /** El servicio sabe quién es el usuario por el token: solo regresa lo suyo. */
 export function traerMisSuscripciones() {
@@ -28,4 +33,8 @@ export function cancelarSuscripcion(id: number) {
 
 export function cambiarDiaEntrega(id: number, diaSemanaEntrega: DiaSemana) {
   return api.modificar<Suscripcion>(`/suscripciones/${id}`, { diaSemanaEntrega });
+}
+
+export function cambiarMolienda(id: number, tipoMolienda: TipoMolienda) {
+  return api.modificar<Suscripcion>(`/suscripciones/${id}`, { tipoMolienda });
 }

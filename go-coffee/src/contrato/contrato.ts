@@ -23,6 +23,7 @@ import type {
   EstadoSuscripcion,
   FrecuenciaEntrega,
   Rol,
+  TipoMolienda,
 } from '../dominio/tipos';
 
 /** Listas de valores válidos (las mismas que valida el servicio). */
@@ -35,6 +36,7 @@ export {
   ESTADOS_SUSCRIPCION,
   FRECUENCIAS_ENTREGA,
   ROLES,
+  TIPOS_MOLIENDA,
 } from '../dominio/tipos';
 
 export type {
@@ -46,6 +48,7 @@ export type {
   EstadoSuscripcion,
   FrecuenciaEntrega,
   Rol,
+  TipoMolienda,
 };
 
 /** Convierte un tipo del servidor a lo que realmente viaja por JSON. */
@@ -132,6 +135,7 @@ export interface DireccionEntregaCuerpo {
 export interface CrearSuscripcionCuerpo {
   planId: number;
   diaSemanaEntrega: DiaSemana;
+  tipoMolienda: TipoMolienda;
   /** Fecha ISO futura. */
   fechaInicio: string;
   direccionEntrega: DireccionEntregaCuerpo;
@@ -140,6 +144,7 @@ export interface CrearSuscripcionCuerpo {
 
 export interface ModificarSuscripcionCuerpo {
   diaSemanaEntrega?: DiaSemana;
+  tipoMolienda?: TipoMolienda;
   fechaInicio?: string;
   direccionEntrega?: DireccionEntregaCuerpo;
   estadoSuscripcion?: EstadoSuscripcion;
@@ -176,6 +181,7 @@ export interface SuscripcionRespuesta {
   usuarioId: number | null;
   plan: PlanDeSuscripcion | null;
   diaSemanaEntrega: DiaSemana;
+  tipoMolienda: TipoMolienda;
   fechaInicio: string;
   direccionEntrega: DireccionEntregaCuerpo & { idDireccionEntrega: number };
   estadoSuscripcion: EstadoSuscripcion;

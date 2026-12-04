@@ -4,9 +4,10 @@ import { aErrorApi } from '../compartido/api/errores';
 import { Aviso } from '../compartido/componentes/Aviso';
 import { atributosCampo } from '../compartido/componentes/atributosCampo';
 import { Campo } from '../compartido/componentes/Campo';
-import { NOMBRE_DIA, NOMBRE_MARCA, fechaLarga, moneda } from '../compartido/formato';
+import { NOMBRE_DIA, NOMBRE_MARCA, NOMBRE_MOLIENDA, fechaLarga, moneda } from '../compartido/formato';
 import { useConsulta } from '../compartido/hooks/useConsulta';
-import type { DiaSemana, Plan, Suscripcion } from '../compartido/tipos';
+import { TIPOS_MOLIENDA } from '../compartido/tipos';
+import type { DiaSemana, Plan, Suscripcion, TipoMolienda } from '../compartido/tipos';
 import { enfocarPrimerError, patron, requerido, validar, type Errores } from '../compartido/validacion';
 import { traerMetodoPago } from '../cobros/cobros.servicio';
 import { useSesion } from '../sesion/SesionContext';
@@ -41,6 +42,7 @@ export function FormularioSuscripcion({ plan }: { plan: Plan & { idPlan: number 
   const { usuario } = useSesion();
   const { pathname } = useLocation();
   const [dia, setDia] = useState<DiaSemana>('LUNES');
+  const [tipoMolienda, setTipoMolienda] = useState<TipoMolienda>('MEDIA');
   const [valores, setValores] = useState(VACIO);
   const [errores, setErrores] = useState<Errores<CampoDireccion>>({});
   const [errorEnvio, setErrorEnvio] = useState<{ texto: string; duplicada: boolean } | null>(null);
@@ -98,6 +100,7 @@ export function FormularioSuscripcion({ plan }: { plan: Plan & { idPlan: number 
       const suscripcion = await crearSuscripcion({
         planId: plan.idPlan,
         diaSemanaEntrega: dia,
+        tipoMolienda,
         fechaInicio: proximaFecha(dia).toISOString(),
         estadoSuscripcion: 'ACTIVA',
         direccionEntrega: {
@@ -199,6 +202,23 @@ export function FormularioSuscripcion({ plan }: { plan: Plan & { idPlan: number 
       </fieldset>
 
       <fieldset className="gc-formulario__grupo" disabled={enviando}>
+        <legend>Molienda</legend>
+        <Campo id="tipoMolienda" etiqueta="¿Cómo quieres tu café molido?">
+          <select
+            {...atributosCampo('tipoMolienda')}
+            value={tipoMolienda}
+            onChange={(e) => setTipoMolienda(e.target.value as TipoMolienda)}
+          >
+            {TIPOS_MOLIENDA.map((tipo) => (
+              <option key={tipo} value={tipo}>
+                {NOMBRE_MOLIENDA[tipo]}
+              </option>
+            ))}
+          </select>
+        </Campo>
+      </fieldset>
+
+      <fieldset className="gc-formulario__grupo" disabled={enviando}>
         <legend>Día de entrega</legend>
         <Campo id="dia" etiqueta="¿Qué día de la semana quieres recibirlo?">
           <select {...atributosCampo('dia')} value={dia} onChange={(e) => setDia(e.target.value as DiaSemana)}>
@@ -216,6 +236,9 @@ export function FormularioSuscripcion({ plan }: { plan: Plan & { idPlan: number 
       <div className="gc-resumen" aria-live="polite">
         <p>
           Primera entrega: <strong>{fechaLarga(proximaFecha(dia).toISOString())}</strong>
+        </p>
+        <p>
+          Molienda: <strong>{NOMBRE_MOLIENDA[tipoMolienda]}</strong>
         </p>
         <p>
           Pagarás <strong>{moneda(plan.precio)}</strong> por cada entrega que recibas.

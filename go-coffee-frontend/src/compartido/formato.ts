@@ -6,6 +6,7 @@ import type {
   EstadoSuscripcion,
   FrecuenciaEntrega,
   MarcaTarjeta,
+  TipoMolienda,
 } from './tipos';
 
 /** Textos y formatos que se repiten en varias pantallas. */
@@ -40,6 +41,15 @@ export const DETALLE_FRECUENCIA: Record<FrecuenciaEntrega, string> = {
   SEMANAL: 'una entrega cada 7 días',
   QUINCENAL: 'una entrega cada 15 días',
   MENSUAL: 'una entrega cada 31 días',
+};
+
+export const NOMBRE_MOLIENDA: Record<TipoMolienda, string> = {
+  'EXTRA-FINA': 'Extra fina',
+  FINA: 'Fina',
+  'MEDIA-FINA': 'Media fina',
+  MEDIA: 'Media',
+  'MEDIA-GRUESA': 'Media gruesa',
+  GRUESA: 'Gruesa',
 };
 
 export const NOMBRE_ESTADO_SUSCRIPCION: Record<EstadoSuscripcion, string> = {

@@ -4,6 +4,7 @@ import {
   NOMBRE_DIA,
   NOMBRE_ESTADO_SUSCRIPCION,
   NOMBRE_FRECUENCIA,
+  NOMBRE_MOLIENDA,
   TONO_SUSCRIPCION,
   bolsas,
   fechaLarga,
@@ -36,7 +37,8 @@ export function TarjetaSuscripcion({ suscripcion }: { suscripcion: Suscripcion }
 
       {plan && (
         <p className="gc-suscripcion__plan">
-          {bolsas(plan.cantidadBolsas)} · {NOMBRE_FRECUENCIA[plan.frecuenciaEntrega]} ·{' '}
+          {bolsas(plan.cantidadBolsas)} · {NOMBRE_FRECUENCIA[plan.frecuenciaEntrega]} · Molienda{' '}
+          {NOMBRE_MOLIENDA[suscripcion.tipoMolienda].toLowerCase()} ·{' '}
           <strong>{moneda(plan.precio)}</strong> por entrega
         </p>
       )}

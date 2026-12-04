@@ -50,6 +50,10 @@ function DetallePlan({ idPlan }: { idPlan: number }) {
                   <dd>{DETALLE_FRECUENCIA[datos.frecuenciaEntrega]}</dd>
                 </div>
                 <div>
+                  <dt>Molienda</dt>
+                  <dd>La eliges al suscribirte</dd>
+                </div>
+                <div>
                   <dt>Envío</dt>
                   <dd>Incluido</dd>
                 </div>
