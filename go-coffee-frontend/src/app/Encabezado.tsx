@@ -8,7 +8,7 @@ function clase({ isActive }: { isActive: boolean }) {
 
 /** Encabezado común: se escribe una vez y lo usan todas las pantallas. */
 export function Encabezado() {
-  const { usuario, esAdministrador, salir } = useSesion();
+  const { usuario, salir } = useSesion();
   const [abierto, setAbierto] = useState(false);
   const { pathname } = useLocation();
   const [rutaAnterior, setRutaAnterior] = useState(pathname);
@@ -55,11 +55,7 @@ export function Encabezado() {
                 </NavLink>
               </>
             )}
-            {esAdministrador && (
-              <NavLink to="/administracion" className={clase}>
-                Administración
-              </NavLink>
-            )}
+            
           </nav>
 
           <div className="gc-header__cuenta">

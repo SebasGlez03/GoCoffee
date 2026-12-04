@@ -24,7 +24,7 @@ export type EstadoEntrega = typeof ESTADOS_ENTREGA[number];
 export const ESTADOS_SOLICITUD = ['ACEPTADA', 'RECHAZADA', 'PENDIENTE'] as const;
 export type EstadoSolicitud = typeof ESTADOS_SOLICITUD[number];
 
-export const ROLES = ['ADMINISTRADOR', 'CLIENTE'] as const;
+export const ROLES = ['ADMINISTRADOR', 'OPERADOR', 'CLIENTE'] as const;
 export type Rol = typeof ROLES[number];
 
 export const FRECUENCIAS_ENTREGA = ['SEMANAL', 'QUINCENAL', 'MENSUAL'] as const;

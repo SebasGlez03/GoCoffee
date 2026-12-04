@@ -1,19 +1,10 @@
-import type { ReactNode } from 'react';
 import { Etiqueta } from '../compartido/componentes/Etiqueta';
 import { fecha, moneda } from '../compartido/formato';
-import { estadoSolicitud } from './reglasCambio';
 import type { SolicitudCambioPlan } from '../compartido/tipos';
+import { estadoSolicitud } from './reglasCambio';
 
-/** Lista de solicitudes de cambio de plan (cliente y administrador). */
-export function HistorialCambios({
-  solicitudes,
-  acciones,
-  detalleCliente = false,
-}: {
-  solicitudes: SolicitudCambioPlan[];
-  acciones?: (s: SolicitudCambioPlan) => ReactNode;
-  detalleCliente?: boolean;
-}) {
+/** Historial de solicitudes de cambio de plan de una suscripción. */
+export function HistorialCambios({ solicitudes }: { solicitudes: SolicitudCambioPlan[] }) {
   return (
     <ul className="gc-historial">
       {solicitudes.map((s) => {
@@ -29,15 +20,9 @@ export function HistorialCambios({
                 Desde el ciclo #{s.numCicloAplicacion} ({fecha(s.fechaNuevoCiclo)}) · Solicitado el{' '}
                 {fecha(s.fechaSolicitud)}
               </p>
-              {detalleCliente && (
-                <p className="gc-texto-suave">
-                  {s.suscripcion.usuario?.email ?? 'Cliente sin cuenta'} · Suscripción #{s.idSuscripcion}
-                </p>
-              )}
             </div>
             <div className="gc-historial__lateral">
               <Etiqueta tono={estado.tono}>{estado.texto}</Etiqueta>
-              {acciones?.(s)}
             </div>
           </li>
         );

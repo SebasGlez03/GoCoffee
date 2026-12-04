@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { ROLES } from '@contrato';
 import { registrarAlExpirarSesion } from '../compartido/api/cliente';
 import { almacen, tokenVencido } from '../compartido/api/token';
 import type { CredencialesCuerpo, Usuario } from '../compartido/tipos';
@@ -9,7 +10,6 @@ const AVISO_EXPIRADA = 'Tu sesión expiró. Vuelve a iniciar sesión para contin
 
 interface ValorSesion {
   usuario: Usuario | null;
-  esAdministrador: boolean;
   /** Mensaje para el usuario cuando la sesión se cerró sola. */
   aviso: string | null;
   descartarAviso: () => void;
@@ -26,7 +26,7 @@ function esUsuario(valor: unknown): valor is Usuario {
   return (
     typeof v.idUsuario === 'number' &&
     typeof v.email === 'string' &&
-    (v.rol === 'CLIENTE' || v.rol === 'ADMINISTRADOR')
+      ROLES.some((rol) => rol === v.rol)
   );
 }
 
@@ -99,7 +99,6 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     <SesionContext
       value={{
         usuario,
-        esAdministrador: usuario?.rol === 'ADMINISTRADOR',
         aviso,
         descartarAviso: () => setAviso(null),
         entrar,

@@ -12,8 +12,10 @@ async function bootstrap() {
 
   const app = await NestFactory.create(AppModule);
 
-  // CORS solo para el origen del portal (configurable en .env).
-  const origenes = (process.env.FRONTEND_URL ?? 'http://localhost:5173')
+  // CORS solo para el portal (5173) y el panel (5174); configurable en .env.
+  const origenes = (
+    process.env.FRONTEND_URL ?? 'http://localhost:5173,http://localhost:5174'
+  )
     .split(',')
     .map((origen) => origen.trim())
     .filter(Boolean);
