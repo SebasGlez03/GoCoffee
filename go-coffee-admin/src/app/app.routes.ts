@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { cambiosSinGuardarGuard } from './compartido/cambios-sin-guardar.guard';
 import { NoEncontrado } from './compartido/no-encontrado';
 import { Pendiente } from './compartido/pendiente';
 import { SinPermiso } from './compartido/sin-permiso';
@@ -27,10 +28,32 @@ export const routes: Routes = [
       },
       {
         path: 'planes',
-        title: 'Planes · GoCoffee',
         canActivate: [permisoGuard],
-        data: { modulo: 'planes', titulo: 'Planes' },
-        component: Pendiente,
+        data: { modulo: 'planes' },
+        children: [
+          {
+            path: '',
+            title: 'Planes · GoCoffee',
+            loadComponent: () => import('./planes/listado/planes-listado').then((m) => m.PlanesListado),
+          },
+          {
+            path: 'nuevo',
+            title: 'Nuevo plan · GoCoffee',
+            canDeactivate: [cambiosSinGuardarGuard],
+            loadComponent: () => import('./planes/formulario/plan-formulario').then((m) => m.PlanFormulario),
+          },
+          {
+            path: ':id',
+            title: 'Detalle del plan · GoCoffee',
+            loadComponent: () => import('./planes/detalle/plan-detalle').then((m) => m.PlanDetalle),
+          },
+          {
+            path: ':id/editar',
+            title: 'Editar plan · GoCoffee',
+            canDeactivate: [cambiosSinGuardarGuard],
+            loadComponent: () => import('./planes/formulario/plan-formulario').then((m) => m.PlanFormulario),
+          },
+        ],
       },
       {
         path: 'suscripciones',

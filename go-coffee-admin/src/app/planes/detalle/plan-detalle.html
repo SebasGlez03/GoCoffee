@@ -1,0 +1,102 @@
+@if (noExiste()) {
+  <app-no-encontrado
+    titulo="Ese plan no existe"
+    mensaje="Revisa el número del plan o búscalo en el catálogo."
+    enlace="/planes"
+    textoEnlace="Ver todos los planes"
+  />
+} @else {
+  <div class="pa-pagina">
+    <a class="pa-volver" routerLink="/planes">← Planes</a>
+
+    @if (plan.isLoading() && !plan.hasValue()) {
+      <app-cargando texto="Cargando el plan…" />
+    } @else if (plan.error()) {
+      <app-mensaje-error [error]="plan.error()" (reintentar)="plan.reload()" />
+    } @else if (datos(); as p) {
+      <header class="gc-pagina__encabezado">
+        <div>
+          <span class="gc-pagina__etiqueta">Plan #{{ p.idPlan }}</span>
+          <h1>{{ p.nombre }}</h1>
+        </div>
+        <div class="gc-pagina__acciones">
+          @if (p.estado !== 'OBSOLETO') {
+            <a class="gc-boton gc-boton--secundario" [routerLink]="['/planes', p.idPlan, 'editar']">Editar</a>
+          }
+          @if (p.estado === 'ACTUAL') {
+            <button type="button" class="gc-boton gc-boton--peligro-suave" (click)="confirmandoRetiro.set(true)">Retirar</button>
+          }
+          @if (p.estado === 'INACTIVO') {
+            <button type="button" class="gc-boton" [disabled]="ocupado()" (click)="reactivar()">
+              {{ ocupado() ? 'Reactivando…' : 'Reactivar' }}
+            </button>
+          }
+        </div>
+      </header>
+
+      @if (aviso(); as a) {
+        <app-aviso [tono]="a.tono" [cerrable]="true" (cerrar)="aviso.set(null)">{{ a.texto }}</app-aviso>
+      }
+
+      @switch (p.estado) {
+        @case ('OBSOLETO') {
+          <app-aviso tono="info">
+            Esta versión fue reemplazada y ya no se puede editar.
+            @if (p.remplazadoPorId) {
+              <a [routerLink]="['/planes', p.remplazadoPorId]">Ver la versión vigente (#{{ p.remplazadoPorId }})</a>.
+            }
+          </app-aviso>
+        }
+        @case ('INACTIVO') {
+          <app-aviso tono="advertencia">
+            Este plan está retirado: no aparece en el catálogo ni acepta nuevas suscripciones.
+          </app-aviso>
+        }
+      }
+
+      <div class="pa-rejilla">
+        <section class="pa-tarjeta" aria-labelledby="titulo-condiciones">
+          <h2 id="titulo-condiciones">Condiciones</h2>
+          <dl class="pa-datos">
+            <div><dt>Estado</dt><dd><span class="gc-etiqueta gc-etiqueta--{{ tono[p.estado] }}">{{ nombreEstado[p.estado] }}</span></dd></div>
+            <div><dt>Precio por entrega</dt><dd>{{ moneda(p.precio) }}</dd></div>
+            <div><dt>Contenido</dt><dd>{{ bolsas(p.cantidadBolsas) }}</dd></div>
+            <div><dt>Frecuencia</dt><dd>{{ nombreFrecuencia[p.frecuenciaEntrega] }} · {{ detalleFrecuencia[p.frecuenciaEntrega] }}</dd></div>
+            <div><dt>Creado</dt><dd>{{ fecha(p.fechaCreacion) }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="pa-tarjeta" aria-labelledby="titulo-suscripciones">
+          <h2 id="titulo-suscripciones">Suscripciones</h2>
+          <dl class="pa-datos">
+            <div><dt>Vigentes (activas, pausadas o suspendidas)</dt><dd>{{ p.suscripcionesVigentes }}</dd></div>
+            <div><dt>Históricas en total</dt><dd>{{ p.suscripcionesTotales }}</dd></div>
+          </dl>
+          @if (p.estado === 'ACTUAL' && p.suscripcionesVigentes > 0) {
+            <p class="gc-texto-suave">
+              Si cambias el precio, las bolsas o la frecuencia se creará una versión nueva; las suscripciones vigentes
+              conservan las condiciones actuales.
+            </p>
+          }
+        </section>
+      </div>
+    }
+  </div>
+
+  @if (confirmandoRetiro() && datos(); as p) {
+    <app-confirmar
+      titulo="¿Retirar este plan?"
+      textoConfirmar="Retirar plan"
+      [peligro]="true"
+      [ocupado]="ocupado()"
+      (confirmar)="retirar()"
+      (cancelar)="confirmandoRetiro.set(false)"
+    >
+      <p><strong>{{ p.nombre }}</strong> dejará de aparecer en el catálogo y no aceptará nuevas suscripciones.</p>
+      @if (p.suscripcionesVigentes > 0) {
+        <p>Las suscripciones vigentes siguen con normalidad.</p>
+      }
+      <p>Podrás reactivarlo después desde esta pantalla.</p>
+    </app-confirmar>
+  }
+}

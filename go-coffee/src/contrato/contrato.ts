@@ -120,6 +120,44 @@ export interface PlanRespuesta {
   frecuenciaEntrega: FrecuenciaEntrega;
 }
 
+export interface CrearPlanCuerpo {
+  nombre: string;
+  cantidadBolsas: number;
+  precio: number;
+  frecuenciaEntrega: FrecuenciaEntrega;
+}
+
+/** Retirar un plan es pasarlo a INACTIVO; reactivarlo, a ACTUAL. */
+export type EstadoPlanEditable = 'ACTUAL' | 'INACTIVO';
+
+export interface ModificarPlanCuerpo {
+  id: number;
+  nombre?: string;
+  cantidadBolsas?: number;
+  precio?: number;
+  frecuenciaEntrega?: FrecuenciaEntrega;
+  estadoPlan?: EstadoPlanEditable;
+}
+
+/**
+ * Si cambian precio, bolsas o frecuencia de un plan con suscripciones vigentes,
+ * se crea una versión nueva y la anterior queda OBSOLETO para quienes ya la tienen.
+ */
+export interface ModificacionPlanRespuesta {
+  plan: PlanRespuesta;
+  nuevaVersion: boolean;
+  idPlanAnterior: number | null;
+  suscripcionesConservadas: number;
+}
+
+/** Plan con sus conteos de suscripciones (backoffice). */
+export interface PlanAdministracionRespuesta extends PlanRespuesta {
+  idPlan: number;
+  /** ACTIVA, PAUSADA o SUSPENDIDA. */
+  suscripcionesVigentes: number;
+  suscripcionesTotales: number;
+}
+
 /* ------------------------------------------------------------------ */
 /* Suscripciones                                                       */
 /* ------------------------------------------------------------------ */

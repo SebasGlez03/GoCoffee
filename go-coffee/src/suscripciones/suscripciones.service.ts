@@ -18,6 +18,8 @@ import {
   EstadoSuscripcionVacio,
   FechaVacia,
   IdInvalidoError,
+  PlanNoDisponibleError,
+  PlanNoEncontradoError,
   SuscripcionCanceladaError,
   SuscripcionNoEncontradaError,
   SuscripcionDuplicadaError,
@@ -54,6 +56,14 @@ export class SuscripcionesService {
     usuario: UsuarioSesion,
   ): Promise<Suscripcion> {
     this.validarCamposObligatorios(dto);
+
+    const plan = await this.repo.buscarPlan(dto.planId);
+    if (!plan) {
+      throw new PlanNoEncontradoError(dto.planId);
+    }
+    if (plan.estado !== 'ACTUAL') {
+      throw new PlanNoDisponibleError(plan.nombre);
+    }
 
     if (await this.repo.findByUsuarioYPlan(usuario.idUsuario, dto.planId)) {
       throw new SuscripcionDuplicadaError();

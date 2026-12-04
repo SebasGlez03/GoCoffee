@@ -2,6 +2,7 @@ import type {
   DiaSemana,
   EstadoCobro,
   EstadoEntrega,
+  EstadoPlan,
   EstadoSolicitud,
   EstadoSuscripcion,
   FrecuenciaEntrega,
@@ -52,6 +53,12 @@ export const NOMBRE_MOLIENDA: Record<TipoMolienda, string> = {
   GRUESA: 'Gruesa',
 };
 
+export const NOMBRE_ESTADO_PLAN: Record<EstadoPlan, string> = {
+  ACTUAL: 'Vigente',
+  INACTIVO: 'Retirado',
+  OBSOLETO: 'Reemplazado',
+};
+
 export const NOMBRE_ESTADO_SUSCRIPCION: Record<EstadoSuscripcion, string> = {
   ACTIVA: 'Activa',
   PAUSADA: 'Pausada',
@@ -87,6 +94,12 @@ export const NOMBRE_MARCA: Record<MarcaTarjeta, string> = {
 
 /** Tono visual de cada estado (se usa en las etiquetas de color). */
 export type Tono = 'exito' | 'advertencia' | 'peligro' | 'info' | 'neutro';
+
+export const TONO_PLAN: Record<EstadoPlan, Tono> = {
+  ACTUAL: 'exito',
+  INACTIVO: 'neutro',
+  OBSOLETO: 'info',
+};
 
 export const TONO_SUSCRIPCION: Record<EstadoSuscripcion, Tono> = {
   ACTIVA: 'exito',

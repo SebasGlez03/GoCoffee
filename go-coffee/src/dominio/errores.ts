@@ -126,6 +126,29 @@ export class PlanNoEncontradoError extends ErrorNoEncontrado {
 }
 
 // Reglas de negocio (HTTP 409)
+export class PlanNoDisponibleError extends ErrorDeReglaDeNegocios {
+  constructor(nombre: string) {
+    super(`El plan "${nombre}" ya no acepta nuevas suscripciones.`);
+    this.name = 'PlanNoDisponibleError';
+  }
+}
+
+export class PlanRetiradoError extends ErrorDeReglaDeNegocios {
+  constructor(nombre: string) {
+    super(`El plan "${nombre}" ya está retirado.`);
+    this.name = 'PlanRetiradoError';
+  }
+}
+
+export class PlanReemplazadoError extends ErrorDeReglaDeNegocios {
+  constructor(nombre: string, idNuevo: number | undefined) {
+    super(
+      `El plan "${nombre}" fue reemplazado por una versión nueva${idNuevo ? ` (#${idNuevo})` : ''}; los cambios se hacen en esa versión.`,
+    );
+    this.name = 'PlanReemplazadoError';
+  }
+}
+
 export class SuscripcionInactivaError extends ErrorDeReglaDeNegocios {
   constructor(idSuscripcion: number) {
     super(

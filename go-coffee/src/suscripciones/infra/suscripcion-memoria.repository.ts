@@ -1,3 +1,4 @@
+import type { EstadoPlan } from '../../dominio/tipos';
 import { Injectable } from '@nestjs/common';
 import { SuscripcionRepository } from '../dominio/suscripcion.repository';
 import { Suscripcion } from '../../dominio/entidades';
@@ -59,4 +60,9 @@ export class SuscripcionMemoriaRepository implements SuscripcionRepository {
   }
 
   // TODO: No se si debemos de agregar el cancelar como en las versiones que hizo el profe.
+
+  // En memoria no hay catálogo de planes: se consideran disponibles.
+  buscarPlan(planId: number): Promise<{ nombre: string; estado: EstadoPlan } | null> {
+    return Promise.resolve({ nombre: `Plan ${planId}`, estado: 'ACTUAL' });
+  }
 }

@@ -14,7 +14,7 @@ import { CrearPlanDto } from './dto/crear-plan.dto';
 import { EstadoPlanParamDto } from './dto/estado-plan.param.dto';
 import { ModificarPlanDto } from './dto/modificar-plan.dto';
 import { PlanesService } from './planes.service';
-import type { PlanRespuesta } from '../contrato/contrato';
+import type { ModificacionPlanRespuesta, PlanRespuesta } from '../contrato/contrato';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -23,6 +23,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
  * Las consultas del catálogo son públicas a propósito: el portal del
  * cliente muestra los planes a visitantes sin sesión (caso de uso SF-B).
  * Crear, modificar y retirar planes requiere rol ADMINISTRADOR.
+ * Retirar no borra: pasa el plan a INACTIVO y lo saca del catálogo.
  */
 @ApiTags('Planes')
 @Controller('planes')
@@ -56,21 +57,21 @@ export class PlanesController {
     return this.servicio.guardarNuevoPlan(dto);
   }
 
-  /** 200 · 400 · 401 · 403 · 404. */
+  /** 200 · 400 · 401 · 403 · 404 · 409 plan reemplazado. Puede crear una versión nueva. */
   @Put()
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMINISTRADOR')
-  update(@Body() dto: ModificarPlanDto) {
+  update(@Body() dto: ModificarPlanDto): Promise<ModificacionPlanRespuesta> {
     return this.servicio.modificarNuevoPlan(dto);
   }
 
-  /** 200 · 401 · 403 · 404. */
+  /** Retira el plan. 200 · 401 · 403 · 404 · 409 ya retirado o reemplazado. */
   @Delete(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMINISTRADOR')
-  delete(@Param('id', ParseIntPipe) id: number) {
-    return this.servicio.eliminarPlan(id);
+  retirar(@Param('id', ParseIntPipe) id: number): Promise<PlanRespuesta> {
+    return this.servicio.retirarPlan(id);
   }
 }

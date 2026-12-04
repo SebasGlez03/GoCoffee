@@ -1,0 +1,148 @@
+<div class="pa-pagina">
+  <header class="gc-pagina__encabezado">
+    <div>
+      <h1>Planes</h1>
+      <p class="gc-pagina__bajada">Catálogo de planes: crea, edita o retira los que se ofrecen en el portal.</p>
+    </div>
+    <div class="gc-pagina__acciones">
+      <a class="gc-boton" routerLink="/planes/nuevo">+ Nuevo plan</a>
+    </div>
+  </header>
+
+  @if (aviso(); as a) {
+    <app-aviso [tono]="a.tono" [cerrable]="true" (cerrar)="aviso.set(null)">{{ a.texto }}</app-aviso>
+  }
+
+  <section class="pa-filtros" aria-label="Filtros">
+    <div class="gc-campo pa-filtros__busqueda">
+      <label for="buscar-plan">Buscar</label>
+      <input
+        id="buscar-plan"
+        type="search"
+        data-buscador
+        placeholder="Nombre o número de plan"
+        autocomplete="off"
+        [formControl]="buscador"
+      />
+    </div>
+    <div class="gc-campo">
+      <label for="filtro-estado">Estado</label>
+      <select id="filtro-estado" (change)="filtrar({ estado: $any($event.target).value || null })">
+        <option value="">Todos</option>
+        @for (e of estados; track e) {
+          <option [value]="e" [selected]="e === estadoElegido()">{{ nombreEstado[e] }}</option>
+        }
+      </select>
+    </div>
+    <div class="gc-campo">
+      <label for="filtro-frecuencia">Frecuencia</label>
+      <select
+        id="filtro-frecuencia"
+        (change)="filtrar({ frecuencia: $any($event.target).value || null })"
+      >
+        <option value="">Todas</option>
+        @for (f of frecuencias; track f) {
+          <option [value]="f" [selected]="f === frecuenciaElegida()">{{ nombreFrecuencia[f] }}</option>
+        }
+      </select>
+    </div>
+    @if (hayFiltros()) {
+      <button type="button" class="gc-boton gc-boton--secundario gc-boton--chico" (click)="limpiarFiltros()">
+        Limpiar filtros
+      </button>
+    }
+  </section>
+
+  @if (planes.isLoading() && !planes.hasValue()) {
+    <app-cargando texto="Cargando planes…" />
+  } @else if (planes.error()) {
+    <app-mensaje-error [error]="planes.error()" (reintentar)="planes.reload()" />
+  } @else if (planes.hasValue() && planes.value().length === 0) {
+    <app-estado-vacio icono="☕" titulo="Todavía no hay planes">
+      Crea el primer plan para que los clientes puedan suscribirse desde el portal.
+      <a accion class="gc-boton" routerLink="/planes/nuevo">Crear plan</a>
+    </app-estado-vacio>
+  } @else if (visibles().length === 0) {
+    <app-estado-vacio icono="🔍" titulo="Sin resultados">
+      Ningún plan coincide con la búsqueda o los filtros.
+      <button accion type="button" class="gc-boton gc-boton--secundario" (click)="limpiarFiltros()">Limpiar filtros</button>
+    </app-estado-vacio>
+  } @else {
+    <p class="pa-resumen" aria-live="polite">
+      {{ visibles().length }} de {{ planes.value()?.length }} planes
+    </p>
+    <div class="pa-tabla__contenedor">
+      <table class="pa-tabla pa-tabla--tarjetas">
+        <caption class="gc-oculto">Planes del catálogo</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="pa-num">#</th>
+            <th scope="col">Nombre</th>
+            <th scope="col">Frecuencia</th>
+            <th scope="col" class="pa-num">Bolsas</th>
+            <th scope="col" class="pa-num">Precio</th>
+            <th scope="col">Estado</th>
+            <th scope="col" class="pa-num">Suscripciones vigentes</th>
+            <th scope="col"><span class="gc-oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (plan of visibles(); track plan.idPlan) {
+            <tr>
+              <td class="pa-num" data-etiqueta="Plan">#{{ plan.idPlan }}</td>
+              <td class="pa-tabla__principal"><a [routerLink]="['/planes', plan.idPlan]">{{ plan.nombre }}</a></td>
+              <td data-etiqueta="Frecuencia">{{ nombreFrecuencia[plan.frecuenciaEntrega] }}</td>
+              <td class="pa-num" data-etiqueta="Bolsas">{{ plan.cantidadBolsas }}</td>
+              <td class="pa-num" data-etiqueta="Precio">{{ moneda(plan.precio) }}</td>
+              <td data-etiqueta="Estado">
+                <span>
+                  <span class="gc-etiqueta gc-etiqueta--{{ tono[plan.estado] }}">{{ nombreEstado[plan.estado] }}</span>
+                  @if (plan.remplazadoPorId) {
+                    <a class="pa-tabla__nota" [routerLink]="['/planes', plan.remplazadoPorId]">por #{{ plan.remplazadoPorId }}</a>
+                  }
+                </span>
+              </td>
+              <td class="pa-num" data-etiqueta="Suscripciones vigentes">{{ plan.suscripcionesVigentes }}</td>
+              <td>
+                <div class="pa-acciones-fila">
+                  @if (plan.estado !== 'OBSOLETO') {
+                    <a class="gc-boton gc-boton--secundario gc-boton--chico" [routerLink]="['/planes', plan.idPlan, 'editar']">
+                      Editar<span class="gc-oculto"> {{ plan.nombre }}</span>
+                    </a>
+                  }
+                  @if (plan.estado === 'ACTUAL') {
+                    <button type="button" class="gc-boton gc-boton--peligro-suave gc-boton--chico" (click)="planARetirar.set(plan)">
+                      Retirar<span class="gc-oculto"> {{ plan.nombre }}</span>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (planARetirar(); as plan) {
+  <app-confirmar
+    titulo="¿Retirar este plan?"
+    textoConfirmar="Retirar plan"
+    [peligro]="true"
+    [ocupado]="retirando()"
+    (confirmar)="confirmarRetiro()"
+    (cancelar)="cerrarRetiro()"
+  >
+    <p>
+      <strong>{{ plan.nombre }}</strong> dejará de aparecer en el catálogo y no aceptará nuevas suscripciones.
+    </p>
+    @if (plan.suscripcionesVigentes > 0) {
+      <p>
+        {{ plan.suscripcionesVigentes === 1 ? 'La suscripción vigente sigue' : 'Las ' + plan.suscripcionesVigentes + ' suscripciones vigentes siguen' }}
+        con normalidad.
+      </p>
+    }
+    <p>Podrás reactivarlo después desde su detalle.</p>
+  </app-confirmar>
+}

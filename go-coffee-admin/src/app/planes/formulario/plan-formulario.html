@@ -1,0 +1,133 @@
+@if (noExiste()) {
+  <app-no-encontrado
+    titulo="Ese plan no existe"
+    mensaje="No se puede editar un plan que no existe."
+    enlace="/planes"
+    textoEnlace="Ver todos los planes"
+  />
+} @else {
+  <div class="pa-pagina pa-pagina--angosta">
+    <a class="pa-volver" [routerLink]="esEdicion() && idPlan() ? ['/planes', idPlan()] : '/planes'">← Volver</a>
+
+    <header class="gc-pagina__encabezado">
+      <div>
+        <h1>{{ esEdicion() ? 'Editar plan' : 'Nuevo plan' }}</h1>
+        <p class="gc-pagina__bajada">
+          {{ esEdicion() ? 'Modifica el nombre o las condiciones del plan.' : 'El plan aparecerá en el catálogo del portal en cuanto lo guardes.' }}
+        </p>
+      </div>
+    </header>
+
+    @if (esEdicion() && plan.isLoading() && !plan.hasValue()) {
+      <app-cargando texto="Cargando el plan…" />
+    } @else if (esEdicion() && plan.error()) {
+      <app-mensaje-error [error]="plan.error()" (reintentar)="plan.reload()" />
+    } @else if (esEdicion() && datos()?.estado === 'OBSOLETO') {
+      <app-aviso tono="info">
+        Esta versión del plan fue reemplazada y ya no se puede editar.
+        <a [routerLink]="['/planes', datos()?.remplazadoPorId]">Editar la versión vigente</a>.
+      </app-aviso>
+    } @else {
+      <section class="pa-tarjeta">
+        @if (errorServidor(); as mensaje) {
+          <app-aviso tono="error">{{ mensaje }}</app-aviso>
+        }
+        @if (datos()?.estado === 'INACTIVO') {
+          <app-aviso tono="advertencia">Este plan está retirado. Guardar cambios no lo vuelve a publicar.</app-aviso>
+        }
+
+        <form class="gc-formulario" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+          <div class="gc-campo" [class.gc-campo--error]="mostrarError('nombre')">
+            <label for="nombre">Nombre</label>
+            <input
+              id="nombre"
+              type="text"
+              formControlName="nombre"
+              maxlength="60"
+              autocomplete="off"
+              [attr.aria-invalid]="mostrarError('nombre')"
+              [attr.aria-describedby]="mostrarError('nombre') ? 'nombre-error' : null"
+            />
+            @if (mostrarError('nombre')) {
+              <p class="gc-campo__error" id="nombre-error">{{ mensajeError('nombre') }}</p>
+            }
+          </div>
+
+          <div class="gc-formulario__fila">
+            <div class="gc-campo" [class.gc-campo--error]="mostrarError('cantidadBolsas')">
+              <label for="cantidadBolsas">Bolsas de 250 g por entrega</label>
+              <input
+                id="cantidadBolsas"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="20"
+                step="1"
+                formControlName="cantidadBolsas"
+                [attr.aria-invalid]="mostrarError('cantidadBolsas')"
+                [attr.aria-describedby]="mostrarError('cantidadBolsas') ? 'cantidadBolsas-error' : null"
+              />
+              @if (mostrarError('cantidadBolsas')) {
+                <p class="gc-campo__error" id="cantidadBolsas-error">{{ mensajeError('cantidadBolsas') }}</p>
+              }
+            </div>
+
+            <div class="gc-campo" [class.gc-campo--error]="mostrarError('precio')">
+              <label for="precio">Precio por entrega (MXN)</label>
+              <input
+                id="precio"
+                type="number"
+                inputmode="decimal"
+                min="0.01"
+                step="0.01"
+                formControlName="precio"
+                [attr.aria-invalid]="mostrarError('precio')"
+                [attr.aria-describedby]="mostrarError('precio') ? 'precio-error' : null"
+              />
+              @if (mostrarError('precio')) {
+                <p class="gc-campo__error" id="precio-error">{{ mensajeError('precio') }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="gc-campo" [class.gc-campo--error]="mostrarError('frecuenciaEntrega')">
+            <label for="frecuenciaEntrega">Frecuencia de entrega</label>
+            <select
+              id="frecuenciaEntrega"
+              formControlName="frecuenciaEntrega"
+              [attr.aria-invalid]="mostrarError('frecuenciaEntrega')"
+              [attr.aria-describedby]="mostrarError('frecuenciaEntrega') ? 'frecuencia-error' : 'frecuencia-ayuda'"
+            >
+              <option value="" disabled>Elige una frecuencia</option>
+              @for (f of frecuencias; track f) {
+                <option [value]="f">{{ nombreFrecuencia[f] }}</option>
+              }
+            </select>
+            @if (mostrarError('frecuenciaEntrega')) {
+              <p class="gc-campo__error" id="frecuencia-error">{{ mensajeError('frecuenciaEntrega') }}</p>
+            } @else if (formulario.controls.frecuenciaEntrega.value; as f) {
+              <p class="gc-campo__ayuda" id="frecuencia-ayuda">Corresponde a {{ detalleFrecuencia[f] }}.</p>
+            }
+          </div>
+
+          @if (creaVersionNueva()) {
+            <app-aviso tono="advertencia">
+              @let vigentes = datos()?.suscripcionesVigentes ?? 0;
+              Este plan tiene {{ vigentes }} {{ vigentes === 1 ? 'suscripción vigente' : 'suscripciones vigentes' }}. Al guardar se creará una
+              <strong>versión nueva</strong> con estas condiciones; las suscripciones actuales conservan las anteriores.
+            </app-aviso>
+          }
+
+          <div class="pa-formulario__acciones">
+            <a class="gc-boton gc-boton--secundario" [routerLink]="esEdicion() && idPlan() ? ['/planes', idPlan()] : '/planes'">
+              Cancelar
+            </a>
+            <button type="submit" class="gc-boton" [disabled]="guardando()">
+              {{ guardando() ? 'Guardando…' : esEdicion() ? 'Guardar cambios' : 'Crear plan' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+  </div>
+}

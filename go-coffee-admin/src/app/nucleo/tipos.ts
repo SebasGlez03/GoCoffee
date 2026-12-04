@@ -8,13 +8,16 @@ import type {
   CobroRegistradoRespuesta,
   CobroRespuesta,
   Json,
+  ModificacionPlanRespuesta,
   OpcionesCambioPlanRespuesta,
+  PlanAdministracionRespuesta,
   PlanRespuesta,
   SolicitudCambioPlanRespuesta,
   SuscripcionRespuesta,
 } from '@contrato';
 
 export type {
+  CrearPlanCuerpo,
   CredencialesCuerpo,
   DiaSemana,
   EstadoCobro,
@@ -25,6 +28,7 @@ export type {
   FiltrosCiclosConsulta,
   FrecuenciaEntrega,
   MarcaTarjeta,
+  ModificarPlanCuerpo,
   RegistrarCobroCuerpo,
   RespuestaError,
   RespuestaLogin,
@@ -45,6 +49,8 @@ export {
 } from '@contrato';
 
 export type Plan = Json<PlanRespuesta>;
+export type PlanAdministracion = Json<PlanAdministracionRespuesta>;
+export type ModificacionPlan = Json<ModificacionPlanRespuesta>;
 export type Suscripcion = Json<SuscripcionRespuesta>;
 export type Ciclo = Json<CicloRespuesta>;
 export type OpcionesCambioPlan = Json<OpcionesCambioPlanRespuesta>;

@@ -27,7 +27,7 @@ export class ErrorApi extends Error {
 
 /** Mensajes para el operador según el codigo de error de dominio del servicio */
 const MENSAJES_POR_CODIGO: Record<string, string> = {
-  PlanNoEncontradoError: 'Ese plan no existe o ya fue retirado.',
+  PlanNoEncontradoError: 'Ese plan no existe.',
   SuscripcionNoEncontradaError: 'No existe esa suscripción.',
   SuscripcionCanceladaError: 'La suscripción está cancelada y ya no se puede modificar.',
   SuscripcionInactivaError: 'La suscripción no está activa, por eso no genera entregas.',

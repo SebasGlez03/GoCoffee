@@ -1,4 +1,5 @@
 import { Suscripcion } from "../../dominio/entidades";
+import type { EstadoPlan } from "../../dominio/tipos";
 import { Repository, NuevaSuscripcion } from "../../dominio/entidades-repo";
 
 
@@ -10,4 +11,6 @@ export interface SuscripcionRepository extends Omit<Repository<Suscripcion>, 'sa
   save(entidad: NuevaSuscripcion): Promise<Suscripcion>;
   update(entidad: Suscripcion): Promise<Suscripcion>;
   delete(id: number);
+  /** Nombre y estado del plan, para validar que acepte nuevas suscripciones. */
+  buscarPlan(planId: number): Promise<{ nombre: string; estado: EstadoPlan } | null>;
 }

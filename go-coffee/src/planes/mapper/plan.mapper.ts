@@ -23,7 +23,8 @@ export class PlanMapper{
             precio: dto.precio ?? planExistente.precio,
             frecuenciaEntrega: dto.frecuenciaEntrega ?? planExistente.frecuenciaEntrega,
             estado: dto.estadoPlan ?? planExistente.estado,
-            fechaCreacion: new Date()
+            remplazadoPorId: planExistente.remplazadoPorId,
+            fechaCreacion: planExistente.fechaCreacion
         };
     }
 

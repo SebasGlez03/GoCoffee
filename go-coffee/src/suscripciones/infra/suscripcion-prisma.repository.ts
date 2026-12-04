@@ -1,3 +1,4 @@
+import type { EstadoPlan } from '../../dominio/tipos';
 import { CiclosService } from '../ciclos.service';
 import { Injectable } from '@nestjs/common';
 import { SuscripcionRepository } from '../dominio/suscripcion.repository';
@@ -340,5 +341,13 @@ export class SuscripcionPrismaRepository implements SuscripcionRepository {
       motivoSuspension: item.motivoSuspension ?? null,
       ciclos,
     };
+  }
+
+  async buscarPlan(planId: number): Promise<{ nombre: string; estado: EstadoPlan } | null> {
+    const plan = await this.prisma.client.plan.findUnique({
+      where: { planId },
+      select: { nombre: true, estado: true },
+    });
+    return plan ? { nombre: plan.nombre, estado: plan.estado as EstadoPlan } : null;
   }
 }
