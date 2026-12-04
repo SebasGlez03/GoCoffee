@@ -1,0 +1,51 @@
+@if (sesion.usuario(); as usuario) {
+  <div class="pa-disposicion" [class.pa-disposicion--menu-abierto]="menuAbierto()">
+    <a class="pa-saltar" href="#contenido">Saltar al contenido</a>
+
+    <aside class="pa-lateral">
+      <div class="pa-lateral__cabecera">
+        <span class="pa-marca">☕ GO_COFFEE</span>
+        <span class="pa-lateral__subtitulo">Panel administrativo</span>
+        <button
+          type="button"
+          class="pa-lateral__menu"
+          aria-controls="pa-navegacion"
+          [attr.aria-expanded]="menuAbierto()"
+          [attr.aria-label]="menuAbierto() ? 'Cerrar menú' : 'Abrir menú'"
+          (click)="menuAbierto.set(!menuAbierto())"
+        >
+          {{ menuAbierto() ? '✕' : '☰' }}
+        </button>
+      </div>
+
+      <div class="pa-lateral__cuerpo" id="pa-navegacion">
+        <nav aria-label="Módulos">
+          <ul class="pa-nav">
+            @for (opcion of opciones(); track opcion.modulo) {
+              <li>
+                <a class="pa-nav__enlace" [routerLink]="opcion.ruta" routerLinkActive="pa-nav__enlace--activo">
+                  <span aria-hidden="true">{{ opcion.icono }}</span>
+                  <span>{{ opcion.texto }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </nav>
+
+        <div class="pa-lateral__pie">
+          <div class="pa-usuario">
+            <span class="pa-usuario__correo" [title]="usuario.email">{{ usuario.email }}</span>
+            <span class="pa-usuario__rol">{{ nombreRol[usuario.rol] }}</span>
+          </div>
+          <button type="button" class="gc-boton gc-boton--claro gc-boton--bloque" (click)="sesion.salir()">
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="pa-contenido" id="contenido" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+}
