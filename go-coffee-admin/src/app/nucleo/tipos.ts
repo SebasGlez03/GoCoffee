@@ -7,21 +7,27 @@ import type {
   CicloRespuesta,
   CobroRegistradoRespuesta,
   CobroRespuesta,
+  EntregaAdministracion as EntregaAdministracionRespuesta,
   Json,
   ModificacionPlanRespuesta,
   OpcionesCambioPlanRespuesta,
   PlanAdministracionRespuesta,
   PlanRespuesta,
   SolicitudCambioPlanRespuesta,
+  SuscripcionAdministracionDetalle as SuscripcionDetalleRespuesta,
+  SuscripcionAdministracionResumen as SuscripcionResumenRespuesta,
   SuscripcionRespuesta,
+  TableroRespuesta,
 } from '@contrato';
 
 export type {
+  CambioEstadoEntregasRespuesta,
   CrearPlanCuerpo,
   CredencialesCuerpo,
   DiaSemana,
   EstadoCobro,
   EstadoEntrega,
+  EstadoLogistico,
   EstadoPlan,
   EstadoSolicitud,
   EstadoSuscripcion,
@@ -29,7 +35,10 @@ export type {
   FrecuenciaEntrega,
   MarcaTarjeta,
   ModificarPlanCuerpo,
+  PaginaRespuesta,
   RegistrarCobroCuerpo,
+  ReporteArmadoRespuesta as ReporteArmado,
+  ReporteGeneracionRespuesta as ReporteGeneracion,
   RespuestaError,
   RespuestaLogin,
   Rol,
@@ -41,7 +50,9 @@ export type {
 export {
   ESTADOS_COBRO,
   ESTADOS_ENTREGA,
+  ESTADOS_LOGISTICOS,
   ESTADOS_PLAN,
+  ESTADOS_SOLICITUD,
   ESTADOS_SUSCRIPCION,
   FRECUENCIAS_ENTREGA,
   ROLES,
@@ -58,3 +69,7 @@ export type SolicitudCambioPlan = Json<SolicitudCambioPlanRespuesta>;
 export type Cobro = Json<CobroRespuesta>;
 export type CobroRegistrado = Json<CobroRegistradoRespuesta>;
 export type CicloAdministracion = Json<CicloAdministracionRespuesta>;
+export type Tablero = Json<TableroRespuesta>;
+export type SuscripcionResumen = Json<SuscripcionResumenRespuesta>;
+export type SuscripcionDetalle = Json<SuscripcionDetalleRespuesta>;
+export type EntregaAdministracion = Json<EntregaAdministracionRespuesta>;

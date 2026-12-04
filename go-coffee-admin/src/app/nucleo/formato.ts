@@ -2,6 +2,7 @@ import type {
   DiaSemana,
   EstadoCobro,
   EstadoEntrega,
+  EstadoLogistico,
   EstadoPlan,
   EstadoSolicitud,
   EstadoSuscripcion,
@@ -69,9 +70,23 @@ export const NOMBRE_ESTADO_SUSCRIPCION: Record<EstadoSuscripcion, string> = {
 export const NOMBRE_ESTADO_ENTREGA: Record<EstadoEntrega, string> = {
   PROGRAMADA: 'Programada',
   SALTADA: 'Saltada',
-  ARMADA: 'En preparación',
-  ENVIADA: 'En camino',
+  ARMADA: 'Armada',
+  ENVIADA: 'Enviada',
   ENTREGADA: 'Entregada',
+};
+
+/** Texto del botón que lleva una entrega a ese estado. */
+export const ACCION_ESTADO_ENTREGA: Record<EstadoLogistico, string> = {
+  ARMADA: 'Marcar armada',
+  ENVIADA: 'Marcar enviada',
+  ENTREGADA: 'Marcar entregada',
+};
+
+/** Siguiente estado de una entrega */
+export const SIGUIENTE_ESTADO_ENTREGA: Partial<Record<EstadoEntrega, EstadoLogistico>> = {
+  PROGRAMADA: 'ARMADA',
+  ARMADA: 'ENVIADA',
+  ENVIADA: 'ENTREGADA',
 };
 
 export const NOMBRE_ESTADO_COBRO: Record<EstadoCobro, string> = {
@@ -92,7 +107,7 @@ export const NOMBRE_MARCA: Record<MarcaTarjeta, string> = {
   OTRA: 'Otra',
 };
 
-/** Tono visual de cada estado (se usa en las etiquetas de color). */
+/** Color de cada estado */
 export type Tono = 'exito' | 'advertencia' | 'peligro' | 'info' | 'neutro';
 
 export const TONO_PLAN: Record<EstadoPlan, Tono> = {
@@ -116,9 +131,30 @@ export const TONO_ENTREGA: Record<EstadoEntrega, Tono> = {
   ENTREGADA: 'exito',
 };
 
+export const TONO_SOLICITUD: Record<EstadoSolicitud, Tono> = {
+  PENDIENTE: 'advertencia',
+  ACEPTADA: 'exito',
+  RECHAZADA: 'neutro',
+};
+
 export const TONO_COBRO: Record<EstadoCobro, Tono> = {
   PAGADO: 'exito',
   FALLIDO: 'peligro',
 };
 
 export const bolsas = (n: number) => `${n} ${n === 1 ? 'bolsa' : 'bolsas'} de 250 g`;
+
+/** Fecha de hoy en la zona del equipo, como AAAA-MM-DD. */
+export function hoy(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function sumarDias(fechaIso: string, dias: number): string {
+  const d = new Date(`${fechaIso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
+export const esFechaIso = (texto: string | undefined): texto is string =>
+  !!texto && /^\d{4}-\d{2}-\d{2}$/.test(texto) && !Number.isNaN(Date.parse(texto));

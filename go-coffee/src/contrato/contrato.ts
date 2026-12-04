@@ -1,18 +1,5 @@
-/*
- * CONTRATO HTTP DE GO_COFFEE
- * ------------------------------------------------------------------
- * Este archivo describe, UNA SOLA VEZ, la forma de los datos que viajan
- * entre el servicio (este backend) y el portal del cliente
- * (go-coffee-frontend). El portal importa estos mismos tipos con
- * `import type` (alias "@contrato"), así que si aquí cambia un campo,
- * el portal deja de compilar hasta que se ajuste.
- *
- * REGLA: aquí solo van tipos y constantes puras. No importar Nest,
- * Prisma, class-validator ni nada que dependa del servidor.
- *
- * Las respuestas se describen tal como las produce el servicio (con
- * objetos Date). Lo que llega al portal es `Json<T>`: el mismo tipo con
- * las fechas convertidas a texto ISO, que es lo que hace JSON.
+/* aquí solo van tipos y constantes puras. No importar Nest,
+ * Prisma, class-validator ni nada.
  */
 import type {
   DiaSemana,
@@ -343,6 +330,7 @@ export interface CicloAdministracionRespuesta {
   idCiclo: number;
   numCiclo: number;
   fechaProgramada: Date;
+  precioAplicado: number | null;
   suscripcionId: number | null;
   entrega: {
     idEntrega: number;
@@ -351,6 +339,7 @@ export interface CicloAdministracionRespuesta {
   } | null;
   suscripcion: {
     idSuscripcion: number;
+    estadoSuscripcion: EstadoSuscripcion;
     usuario: { email: string } | null;
     plan: { nombre: string };
   } | null;
@@ -360,4 +349,177 @@ export interface CicloAdministracionRespuesta {
     estadoCobro: EstadoCobro;
     monto: number | null;
   }[];
+}
+
+export interface PaginaRespuesta<T> {
+  elementos: T[];
+  total: number;
+  pagina: number;
+  porPagina: number;
+  totalPaginas: number;
+}
+
+export interface FiltrosSuscripcionesConsulta {
+  /** Correo del cliente (parcial) o número de suscripción. */
+  q?: string;
+  estado?: EstadoSuscripcion;
+  planId?: number;
+  pagina?: number;
+  porPagina?: number;
+}
+
+export interface PlanResumen {
+  idPlan: number;
+  nombre: string;
+  precio: number;
+  cantidadBolsas: number;
+  frecuenciaEntrega: FrecuenciaEntrega;
+  estado: EstadoPlan;
+}
+
+export interface SuscripcionAdministracionResumen {
+  id: number;
+  cliente: { idUsuario: number; email: string } | null;
+  plan: PlanResumen;
+  estadoSuscripcion: EstadoSuscripcion;
+  motivoSuspension: string | null;
+  diaSemanaEntrega: DiaSemana;
+  tipoMolienda: TipoMolienda;
+  fechaInicio: Date;
+  proximaEntrega: {
+    numCiclo: number;
+    fecha: Date;
+    estadoEntrega: EstadoEntrega;
+    pagada: boolean;
+  } | null;
+  /** Ciclos con un cobro FALLIDO que todavía no tienen uno PAGADO. */
+  cobrosFallidosPendientes: number;
+}
+
+export interface CicloSuscripcionAdministracion {
+  idCiclo: number;
+  numCiclo: number;
+  fechaProgramada: Date;
+  plan: { idPlan: number; nombre: string } | null;
+  precioAplicado: number | null;
+  entrega: { idEntrega: number; estadoEntrega: EstadoEntrega } | null;
+  cobros: {
+    idCobro: number;
+    fechaCobro: Date;
+    estadoCobro: EstadoCobro;
+    monto: number | null;
+    referencia: string | null;
+  }[];
+}
+
+export interface SuscripcionAdministracionDetalle extends SuscripcionAdministracionResumen {
+  direccionEntrega: (DireccionEntregaCuerpo & { idDireccionEntrega: number }) | null;
+  ciclos: CicloSuscripcionAdministracion[];
+  cambiosPlan: {
+    idSolicitud: number;
+    planAnterior: string;
+    planNuevo: string;
+    precioAnterior: number | null;
+    precioNuevo: number | null;
+    numCicloAplicacion: number;
+    fechaNuevoCiclo: Date;
+    fechaSolicitud: Date;
+    fechaResolucion: Date | null;
+    fechaAplicacion: Date | null;
+    estadoSolicitud: EstadoSolicitud;
+  }[];
+}
+
+/** Estados a los que el personal puede mover una entrega, en este orden. */
+export const ESTADOS_LOGISTICOS = ['ARMADA', 'ENVIADA', 'ENTREGADA'] as const;
+export type EstadoLogistico = (typeof ESTADOS_LOGISTICOS)[number];
+
+export interface FiltrosEntregasConsulta {
+  /** Día de entrega, AAAA-MM-DD. */
+  fecha: string;
+  estado?: EstadoEntrega;
+}
+
+export interface EntregaAdministracion {
+  idEntrega: number;
+  fecha: Date;
+  estadoEntrega: EstadoEntrega;
+  pagada: boolean;
+  idSuscripcion: number;
+  numCiclo: number;
+  cliente: string | null;
+  plan: { idPlan: number; nombre: string; cantidadBolsas: number } | null;
+  tipoMolienda: TipoMolienda;
+  estadoSuscripcion: EstadoSuscripcion;
+  direccionEntrega: (DireccionEntregaCuerpo & { idDireccionEntrega: number }) | null;
+}
+
+export interface CambiarEstadoEntregaCuerpo {
+  estado: EstadoLogistico;
+}
+
+export interface CambiarEstadoEntregasCuerpo {
+  ids: number[];
+  estado: EstadoLogistico;
+}
+
+export interface CambioEstadoEntregasRespuesta {
+  estado: EstadoLogistico;
+  actualizadas: number[];
+  rechazadas: { idEntrega: number; motivo: string }[];
+}
+
+export interface GenerarEntregasCuerpo {
+  /** Fecha de corte, AAAA-MM-DD: se generan las entregas hasta ese día. */
+  hasta: string;
+}
+
+export interface ReporteGeneracionRespuesta {
+  hasta: string;
+  generadas: number;
+  suscripcionesConNuevas: number;
+  suscripcionesAlDia: number;
+  omitidas: { PAUSADA: number; SUSPENDIDA: number; CANCELADA: number };
+  conError: number[];
+  /** Entregas que quedaron en el periodo (de hoy a la fecha de corte). */
+  periodo: { programadas: number; saltadas: number };
+  /** Ciclos repetidos en la base de datos después de generar (debe ser 0). */
+  duplicados: number;
+}
+
+export interface ReporteArmadoRespuesta {
+  fecha: string;
+  totalEntregas: number;
+  totalBolsas: number;
+  porPlan: { idPlan: number; nombre: string; cantidadBolsas: number; entregas: number; bolsas: number }[];
+  porMolienda: { tipoMolienda: TipoMolienda; entregas: number; bolsas: number }[];
+  detalle: {
+    idPlan: number;
+    nombre: string;
+    tipoMolienda: TipoMolienda;
+    entregas: number;
+    bolsas: number;
+  }[];
+  /** Entregas del día que no entran al armado. */
+  excluidas: { sinPago: number; yaArmadas: number; saltadas: number };
+}
+
+export interface TableroRespuesta {
+  periodo: { desde: Date; hasta: Date };
+  suscripciones: Record<EstadoSuscripcion, number> & { total: number };
+  /** Suma de las suscripciones activas: SEMANAL ×52/12, QUINCENAL ×2, MENSUAL ×1. */
+  ingresoRecurrenteMensual: number;
+  cobradoEnElMes: number;
+  cobrosFallidosPendientes: number;
+  solicitudesCambioPendientes: number;
+  despacho: {
+    /** Pagadas y programadas para los próximos 7 días (incluye atrasadas). */
+    porArmar: number;
+    armadas: number;
+    enviadas: number;
+    /** Programadas para los próximos 7 días sin cobro pagado. */
+    sinPago: number;
+  };
+  proximosDias: { fecha: string; programadas: number; pagadas: number }[];
+  planesActivos: { nombre: string; suscripciones: number; ingresoMensual: number }[];
 }

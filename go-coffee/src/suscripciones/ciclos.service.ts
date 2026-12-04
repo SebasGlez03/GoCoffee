@@ -14,6 +14,14 @@ import type { DiaSemana, FrecuenciaEntrega } from '../dominio/tipos';
 import { proximoDia, siguienteFecha } from './ciclos-calendario';
 import type { UsuarioSesion } from './suscripciones.service';
 
+export interface ResultadoGeneracion {
+  generadas: number;
+  suscripcionesConNuevas: number;
+  suscripcionesAlDia: number;
+  omitidas: { PAUSADA: number; SUSPENDIDA: number; CANCELADA: number };
+  conError: number[];
+}
+
 @Injectable()
 export class CiclosService implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>;
@@ -205,6 +213,22 @@ export class CiclosService implements OnModuleInit, OnModuleDestroy {
     if (cambioDia)
       fecha = proximoDia(fecha, suscripcion.diaSemana as DiaSemana);
     const numCiclo = (ultimo?.numCiclo ?? 0) + 1;
+    await this.crearCiclo(tx, id, suscripcion, numCiclo, fecha);
+  }
+
+  // Crea el ciclo con su entrega PROGRAMADA y aplica el cambio de plan aceptado para ese número de ciclo.
+  private async crearCiclo(
+    tx: Prisma.TransactionClient,
+    id: number,
+    suscripcion: {
+      usuarioId: number | null;
+      planId: number;
+      plan: { planId: number; precio: number };
+    },
+    numCiclo: number,
+    fecha: Date,
+  ) {
+    const ahora = new Date();
     const cambio = await tx.solicitudCambioPlanSuscrito.findFirst({
       where: {
         idSuscripcion: id,
@@ -246,7 +270,7 @@ export class CiclosService implements OnModuleInit, OnModuleDestroy {
         });
       }
     }
-    await tx.ciclo.create({
+    return tx.ciclo.create({
       data: {
         suscripcion: { connect: { idSuscripcion: id } },
         numCiclo,
@@ -258,6 +282,68 @@ export class CiclosService implements OnModuleInit, OnModuleDestroy {
         },
       },
     });
+  }
+
+  /**
+   * Generación batch: crea los ciclos (con su entrega PROGRAMADA) que les falten a
+   * las suscripciones activas hasta la fecha de corte. Las demás se omiten por su
+   * estado. Cada suscripción se bloquea y el índice único (suscripción, número de
+   * ciclo) impide duplicar entregas.
+   */
+  async generarEntregas(hasta: Date): Promise<ResultadoGeneracion> {
+    const resultado: ResultadoGeneracion = {
+      generadas: 0,
+      suscripcionesConNuevas: 0,
+      suscripcionesAlDia: 0,
+      omitidas: { PAUSADA: 0, SUSPENDIDA: 0, CANCELADA: 0 },
+      conError: [],
+    };
+    const lista = await this.prisma.client.suscripcion.findMany({
+      select: { idSuscripcion: true, estadoSuscripcion: true },
+      orderBy: { idSuscripcion: 'asc' },
+    });
+    for (const { idSuscripcion, estadoSuscripcion } of lista) {
+      if (estadoSuscripcion !== 'ACTIVA') {
+        const estado = estadoSuscripcion as keyof ResultadoGeneracion['omitidas'];
+        if (estado in resultado.omitidas) resultado.omitidas[estado] += 1;
+        continue;
+      }
+      try {
+        const nuevas = await this.prisma.client.$transaction(async (tx) => {
+          await tx.$queryRaw`SELECT id FROM suscripciones WHERE id = ${idSuscripcion} FOR UPDATE`;
+          await tx.$queryRaw`SELECT u.id FROM usuarios u JOIN suscripciones s ON s."usuarioId" = u.id WHERE s.id = ${idSuscripcion} FOR UPDATE`;
+          let creadas = 0;
+          for (let vuelta = 0; vuelta < 60; vuelta += 1) {
+            const suscripcion = await tx.suscripcion.findUniqueOrThrow({
+              where: { idSuscripcion },
+              include: {
+                plan: true,
+                ciclos: { orderBy: { numCiclo: 'desc' }, take: 1 },
+              },
+            });
+            if (suscripcion.estadoSuscripcion !== 'ACTIVA') break;
+            const ultimo = suscripcion.ciclos[0];
+            const frecuencia = suscripcion.plan.frecuenciaEntrega as FrecuenciaEntrega;
+            const ahora = new Date();
+            let fecha = ultimo
+              ? siguienteFecha(ultimo.fechaProgramada, frecuencia)
+              : suscripcion.fechaInicio;
+            while (fecha <= ahora) fecha = siguienteFecha(fecha, frecuencia);
+            if (fecha > hasta) break;
+            await this.crearCiclo(tx, idSuscripcion, suscripcion, (ultimo?.numCiclo ?? 0) + 1, fecha);
+            creadas += 1;
+          }
+          return creadas;
+        });
+        resultado.generadas += nuevas;
+        if (nuevas > 0) resultado.suscripcionesConNuevas += 1;
+        else resultado.suscripcionesAlDia += 1;
+      } catch (error) {
+        this.logger.error(`No se pudieron generar entregas de la suscripción ${idSuscripcion}`, error);
+        resultado.conError.push(idSuscripcion);
+      }
+    }
+    return resultado;
   }
 
   async saltarEntrega(

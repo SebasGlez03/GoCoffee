@@ -8,5 +8,5 @@ if (!apiUrl) {
   );
 }
 
-/** Dirección del servicio. Se configura en src/environments/. */
+
 export const API_URL = apiUrl.replace(/\/+$/, '');

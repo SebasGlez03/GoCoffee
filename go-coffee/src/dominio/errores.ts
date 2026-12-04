@@ -110,6 +110,13 @@ export class EstadoPlanInvalidoError extends ErrorDeValidacion {
   }
 }
 
+export class FechaFueraDeRangoError extends ErrorDeValidacion {
+  constructor(minima: string, maxima: string) {
+    super(`Elige una fecha entre el ${minima} y el ${maxima}.`);
+    this.name = 'FechaFueraDeRangoError';
+  }
+}
+
 // No encontrados (HTTP 404)
 export class SuscripcionNoEncontradaError extends ErrorNoEncontrado {
   constructor(idSuscripcion: number) {
@@ -125,7 +132,39 @@ export class PlanNoEncontradoError extends ErrorNoEncontrado {
   }
 }
 
+export class EntregaNoEncontradaError extends ErrorNoEncontrado {
+  constructor(idEntrega: number) {
+    super(`No existe la entrega #${idEntrega}.`);
+    this.name = 'EntregaNoEncontradaError';
+  }
+}
+
 // Reglas de negocio (HTTP 409)
+const NOMBRE_ESTADO_ENTREGA: Record<string, string> = {
+  PROGRAMADA: 'Programada',
+  SALTADA: 'Saltada',
+  ARMADA: 'Armada',
+  ENVIADA: 'Enviada',
+  ENTREGADA: 'Entregada',
+};
+
+export class TransicionEntregaInvalidaError extends ErrorDeReglaDeNegocios {
+  constructor(idEntrega: number, actual: string, nuevo: string, permitido: string | null) {
+    super(
+      `La entrega #${idEntrega} está ${NOMBRE_ESTADO_ENTREGA[actual] ?? actual}, no puede pasar a ${NOMBRE_ESTADO_ENTREGA[nuevo] ?? nuevo}.` +
+        (permitido ? ` El siguiente paso es ${NOMBRE_ESTADO_ENTREGA[permitido]}.` : ''),
+    );
+    this.name = 'TransicionEntregaInvalidaError';
+  }
+}
+
+export class EntregaSinPagoError extends ErrorDeReglaDeNegocios {
+  constructor(idEntrega: number) {
+    super(`La entrega #${idEntrega} no tiene un cobro pagado; registra el cobro antes de armarla.`);
+    this.name = 'EntregaSinPagoError';
+  }
+}
+
 export class PlanNoDisponibleError extends ErrorDeReglaDeNegocios {
   constructor(nombre: string) {
     super(`El plan "${nombre}" ya no acepta nuevas suscripciones.`);

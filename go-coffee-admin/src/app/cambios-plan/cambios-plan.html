@@ -1,0 +1,124 @@
+<div class="pa-pagina">
+  <header class="gc-pagina__encabezado">
+    <div>
+      <h1>Cambios de plan</h1>
+      <p class="gc-pagina__bajada">
+        Aprueba o rechaza las solicitudes de los clientes. El plan nuevo se aplica desde el ciclo que eligieron.
+      </p>
+    </div>
+  </header>
+
+  <section class="pa-filtros" aria-label="Filtros">
+    <div class="gc-campo pa-filtros__busqueda">
+      <label for="buscar-cambio">Buscar</label>
+      <input
+        id="buscar-cambio"
+        type="search"
+        data-buscador
+        placeholder="Correo del cliente o #suscripción"
+        autocomplete="off"
+        [formControl]="buscador"
+      />
+    </div>
+    <div class="gc-campo">
+      <label for="filtro-estado">Estado</label>
+      <select id="filtro-estado" (change)="filtrar({ estado: $any($event.target).value })">
+        @for (e of estados; track e) {
+          <option [value]="e" [selected]="e === estadoElegido()">{{ nombreEstado[e] }}</option>
+        }
+        <option value="TODAS" [selected]="estadoElegido() === ''">Todas</option>
+      </select>
+    </div>
+  </section>
+
+  @if (aviso(); as a) {
+    <app-aviso [tono]="a.tono" [cerrable]="true" (cerrar)="aviso.set(null)">{{ a.texto }}</app-aviso>
+  }
+
+  @if (solicitudes.isLoading() && !solicitudes.hasValue()) {
+    <app-cargando texto="Cargando solicitudes…" />
+  } @else if (solicitudes.error()) {
+    <app-mensaje-error [error]="solicitudes.error()" (reintentar)="solicitudes.reload()" />
+  } @else if (visibles().length === 0) {
+    <app-estado-vacio [icono]="estadoElegido() === 'PENDIENTE' ? '✅' : '🔍'" [titulo]="estadoElegido() === 'PENDIENTE' ? 'No hay solicitudes pendientes' : 'Sin resultados'">
+      {{ estadoElegido() === 'PENDIENTE' ? 'Todas las solicitudes ya fueron revisadas.' : 'Ninguna solicitud coincide con los filtros.' }}
+    </app-estado-vacio>
+  } @else {
+    <p class="pa-resumen">{{ visibles().length }} solicitudes · {{ pendientes() }} pendientes en total</p>
+    <div class="pa-tabla__contenedor">
+      <table class="pa-tabla pa-tabla--tarjetas">
+        <caption class="gc-oculto">Solicitudes de cambio de plan</caption>
+        <thead>
+          <tr>
+            <th scope="col">Cliente</th>
+            <th scope="col" class="pa-num">Suscripción</th>
+            <th scope="col">Plan actual</th>
+            <th scope="col">Plan nuevo</th>
+            <th scope="col">Se aplica</th>
+            <th scope="col">Solicitada</th>
+            <th scope="col">Estado</th>
+            <th scope="col"><span class="gc-oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of visibles(); track s.idSolicitud) {
+            <tr>
+              <td class="pa-tabla__principal">{{ s.suscripcion.usuario?.email ?? 'Sin cliente' }}</td>
+              <td class="pa-num" data-etiqueta="Suscripción"><a [routerLink]="['/suscripciones', s.idSuscripcion]">#{{ s.idSuscripcion }}</a></td>
+              <td data-etiqueta="Plan actual">
+                {{ s.nombreAnterior ?? s.planAnterior.nombre }} · {{ moneda(s.precioAnterior ?? s.planAnterior.precio) }}
+              </td>
+              <td data-etiqueta="Plan nuevo">
+                {{ s.nombreNuevo ?? s.planNuevo.nombre }} · {{ moneda(s.precioNuevo ?? s.planNuevo.precio) }}
+                <span class="gc-texto-suave">({{ nombreFrecuencia[s.planNuevo.frecuenciaEntrega] }})</span>
+              </td>
+              <td data-etiqueta="Se aplica">Ciclo {{ s.numCicloAplicacion }} · {{ fechaCorta(s.fechaNuevoCiclo) }}</td>
+              <td data-etiqueta="Solicitada">{{ fechaCorta(s.fechaSolicitud) }}</td>
+              <td data-etiqueta="Estado">
+                <span class="gc-etiqueta gc-etiqueta--{{ tono[s.estadoSolicitud] }}">{{ nombreEstado[s.estadoSolicitud] }}</span>
+                @if (s.fechaAplicacion) {
+                  <span class="gc-texto-suave"> · aplicado</span>
+                }
+              </td>
+              <td>
+                @if (s.estadoSolicitud === 'PENDIENTE') {
+                  <div class="pa-acciones-fila">
+                    <button type="button" class="gc-boton gc-boton--chico" (click)="resolucion.set({ solicitud: s, aceptar: true })">
+                      Aprobar<span class="gc-oculto"> la solicitud de {{ s.suscripcion.usuario?.email }}</span>
+                    </button>
+                    <button type="button" class="gc-boton gc-boton--peligro-suave gc-boton--chico" (click)="resolucion.set({ solicitud: s, aceptar: false })">
+                      Rechazar<span class="gc-oculto"> la solicitud de {{ s.suscripcion.usuario?.email }}</span>
+                    </button>
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (resolucion(); as r) {
+  <app-confirmar
+    [titulo]="r.aceptar ? '¿Aprobar el cambio de plan?' : '¿Rechazar el cambio de plan?'"
+    [textoConfirmar]="r.aceptar ? 'Aprobar' : 'Rechazar'"
+    [peligro]="!r.aceptar"
+    [ocupado]="ocupado()"
+    (confirmar)="confirmar()"
+    (cancelar)="cancelar()"
+  >
+    <p>
+      {{ r.solicitud.suscripcion.usuario?.email }} pasará de
+      <strong>{{ r.solicitud.nombreAnterior ?? r.solicitud.planAnterior.nombre }}</strong> a
+      <strong>{{ r.solicitud.nombreNuevo ?? r.solicitud.planNuevo.nombre }}</strong>
+      ({{ moneda(r.solicitud.precioNuevo ?? r.solicitud.planNuevo.precio) }} por entrega).
+    </p>
+    @if (r.aceptar) {
+      <p>Se aplicará desde el ciclo {{ r.solicitud.numCicloAplicacion }} ({{ fechaCorta(r.solicitud.fechaNuevoCiclo) }}).</p>
+    } @else {
+      <p>El cliente conserva su plan actual. La decisión no se puede cambiar después.</p>
+    }
+  </app-confirmar>
+}

@@ -1,0 +1,275 @@
+<div class="pa-pagina">
+  <header class="gc-pagina__encabezado">
+    <div>
+      <h1>Entregas y armado</h1>
+      <p class="gc-pagina__bajada">Qué armar cada día y en qué va cada entrega.</p>
+    </div>
+    <div class="gc-pagina__acciones">
+      <button type="button" class="gc-boton gc-boton--secundario" (click)="abrirGeneracion()">Generar entregas…</button>
+    </div>
+  </header>
+
+  <section class="pa-filtros pa-filtros--dia" aria-label="Día y filtros">
+    <div class="pa-dia">
+      <button type="button" class="gc-boton gc-boton--secundario gc-boton--chico" aria-label="Día anterior" (click)="moverDia(-1)">←</button>
+      <div class="gc-campo">
+        <label for="dia-entrega">Día de entrega</label>
+        <input id="dia-entrega" type="date" [value]="dia()" (change)="elegirDia($any($event.target).value)" />
+      </div>
+      <button type="button" class="gc-boton gc-boton--secundario gc-boton--chico" aria-label="Día siguiente" (click)="moverDia(1)">→</button>
+      @if (!esHoy()) {
+        <button type="button" class="gc-boton gc-boton--secundario gc-boton--chico" (click)="irA({ fecha: null })">Hoy</button>
+      }
+    </div>
+    <div class="gc-campo">
+      <label for="filtro-estado">Estado</label>
+      <select id="filtro-estado" (change)="irA({ estado: $any($event.target).value || null })">
+        <option value="">Todos</option>
+        @for (e of estados; track e) {
+          <option [value]="e" [selected]="e === estadoElegido()">{{ nombreEstado[e] }}</option>
+        }
+      </select>
+    </div>
+  </section>
+
+  <p class="pa-dia__titulo"><span class="pa-capitalizar">{{ fechaLarga(dia()) }}</span>{{ esHoy() ? ' · hoy' : '' }}</p>
+
+  @if (reporte(); as r) {
+    <app-aviso [tono]="r.duplicados ? 'error' : 'exito'" [cerrable]="true" (cerrar)="reporte.set(null)">
+      <strong>Generación hasta el {{ fechaLarga(r.hasta) }}:</strong>
+      {{ r.generadas }} {{ r.generadas === 1 ? 'entrega nueva' : 'entregas nuevas' }} en {{ r.suscripcionesConNuevas }}
+      {{ r.suscripcionesConNuevas === 1 ? 'suscripción' : 'suscripciones' }}; {{ r.suscripcionesAlDia }} ya estaban al día.
+      Omitidas por estado: {{ r.omitidas.PAUSADA }} pausadas, {{ r.omitidas.SUSPENDIDA }} suspendidas,
+      {{ r.omitidas.CANCELADA }} canceladas. En el periodo hay {{ r.periodo.programadas }} programadas y
+      {{ r.periodo.saltadas }} saltadas.
+      {{ r.duplicados ? 'Se detectaron ' + r.duplicados + ' ciclos duplicados.' : 'No se duplicó ninguna entrega.' }}
+      @if (r.conError.length) {
+        No se pudieron procesar las suscripciones {{ r.conError.join(', ') }}.
+      }
+    </app-aviso>
+  }
+
+  <section class="pa-tarjeta" aria-labelledby="titulo-armado">
+    <h2 id="titulo-armado">Reporte de armado</h2>
+    @if (armado.isLoading() && !armado.hasValue()) {
+      <app-cargando texto="Calculando el armado…" />
+    } @else if (armado.error()) {
+      <app-mensaje-error [error]="armado.error()" (reintentar)="armado.reload()" />
+    } @else if (armado.hasValue()) {
+      @let a = armado.value();
+      @if (a.totalEntregas === 0) {
+        <p class="gc-texto-suave">
+          No hay entregas pagadas por armar este día.
+          @if (a.excluidas.sinPago) {
+            {{ a.excluidas.sinPago }} {{ a.excluidas.sinPago === 1 ? 'entrega espera' : 'entregas esperan' }} su cobro.
+          }
+        </p>
+      } @else {
+        <div class="pa-armado">
+          <div class="pa-armado__total">
+            <span class="pa-indicador__valor">{{ a.totalBolsas }}</span>
+            <span>bolsas de 250 g en {{ a.totalEntregas }} {{ a.totalEntregas === 1 ? 'caja' : 'cajas' }}</span>
+          </div>
+          <div class="pa-tabla__contenedor">
+            <table class="pa-tabla pa-tabla--compacta">
+              <caption class="gc-oculto">Bolsas por plan y molienda</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Plan</th>
+                  <th scope="col">Molienda</th>
+                  <th scope="col" class="pa-num">Cajas</th>
+                  <th scope="col" class="pa-num">Bolsas</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of a.detalle; track fila.nombre + fila.tipoMolienda) {
+                  <tr>
+                    <td>{{ fila.nombre }}</td>
+                    <td>{{ nombreMolienda[fila.tipoMolienda] }}</td>
+                    <td class="pa-num">{{ fila.entregas }}</td>
+                    <td class="pa-num">{{ fila.bolsas }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <dl class="pa-datos">
+            <div><dt>Moler</dt><dd>
+              @for (m of a.porMolienda; track m.tipoMolienda; let ultimo = $last) {
+                {{ nombreMolienda[m.tipoMolienda] }}: {{ m.bolsas }}{{ ultimo ? '' : ' · ' }}
+              }
+            </dd></div>
+            <div><dt>No entran al armado</dt><dd>
+              {{ a.excluidas.sinPago }} sin pago · {{ a.excluidas.yaArmadas }} ya armadas · {{ a.excluidas.saltadas }} saltadas
+            </dd></div>
+          </dl>
+        </div>
+      }
+    }
+  </section>
+
+  @if (aviso(); as av) {
+    <app-aviso [tono]="av.tono" [cerrable]="true" (cerrar)="aviso.set(null); rechazadas.set([])">
+      {{ av.texto }}
+      @if (rechazadas().length) {
+        <ul class="pa-lista-rechazos">
+          @for (r of rechazadas(); track r.idEntrega) {
+            <li>{{ r.motivo }}</li>
+          }
+        </ul>
+      }
+    </app-aviso>
+  }
+
+  <section aria-labelledby="titulo-entregas" class="pa-seccion">
+    <div class="pa-seccion__encabezado">
+      <h2 id="titulo-entregas">Entregas del día</h2>
+      @if (seleccionadas().length) {
+        <div class="pa-acciones-lote" role="group" aria-label="Acciones con las seleccionadas">
+          <span>{{ seleccionadas().length }} {{ seleccionadas().length === 1 ? 'seleccionada' : 'seleccionadas' }}</span>
+          @for (estado of logisticos; track estado) {
+            <button
+              type="button"
+              class="gc-boton gc-boton--chico"
+              [disabled]="!aplicables()[estado]"
+              (click)="pedirCambioSeleccion(estado)"
+            >
+              {{ accion[estado] }} ({{ aplicables()[estado] }})
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (entregas.isLoading() && !entregas.hasValue()) {
+      <app-cargando texto="Cargando entregas…" />
+    } @else if (entregas.error()) {
+      <app-mensaje-error [error]="entregas.error()" (reintentar)="entregas.reload()" />
+    } @else if (lista().length === 0) {
+      <app-estado-vacio icono="📦" [titulo]="estadoElegido() ? 'No hay entregas con ese estado' : 'No hay entregas este día'">
+        @if (estadoElegido()) {
+          Prueba con otro estado o quita el filtro.
+        } @else {
+          Cambia de día o genera las entregas de los próximos días.
+        }
+      </app-estado-vacio>
+    } @else {
+      <div class="pa-tabla__contenedor">
+        <table class="pa-tabla pa-tabla--tarjetas">
+          <caption class="gc-oculto">Entregas del {{ fechaLarga(dia()) }}</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="pa-tabla__check">
+                <input
+                  type="checkbox"
+                  aria-label="Seleccionar todas"
+                  [checked]="todasSeleccionadas()"
+                  [indeterminate]="seleccionadas().length > 0 && !todasSeleccionadas()"
+                  (change)="alternarTodas()"
+                />
+              </th>
+              <th scope="col" class="pa-num">Entrega</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Plan</th>
+              <th scope="col">Molienda</th>
+              <th scope="col">Dirección</th>
+              <th scope="col">Cobro</th>
+              <th scope="col">Estado</th>
+              <th scope="col"><span class="gc-oculto">Acción</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of lista(); track e.idEntrega) {
+              <tr [class.pa-fila--seleccionada]="seleccion().has(e.idEntrega)">
+                <td class="pa-tabla__check">
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="'Seleccionar entrega ' + e.idEntrega"
+                    [checked]="seleccion().has(e.idEntrega)"
+                    (change)="alternar(e.idEntrega)"
+                  />
+                </td>
+                <td class="pa-num" data-etiqueta="Entrega">#{{ e.idEntrega }}</td>
+                <td class="pa-tabla__principal">
+                  <a [routerLink]="['/suscripciones', e.idSuscripcion]">{{ e.cliente ?? 'Sin cliente' }}</a>
+                </td>
+                <td data-etiqueta="Plan">{{ e.plan?.nombre ?? '—' }} · {{ e.plan?.cantidadBolsas }} b.</td>
+                <td data-etiqueta="Molienda">{{ nombreMolienda[e.tipoMolienda] }}</td>
+                <td data-etiqueta="Dirección">
+                  @if (e.direccionEntrega; as d) {
+                    {{ d.calle }} {{ d.numeroCasa }}, CP {{ d.codigoPostal }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td data-etiqueta="Cobro">
+                  <span class="gc-etiqueta gc-etiqueta--{{ e.pagada ? 'exito' : 'neutro' }}">{{ e.pagada ? 'Pagada' : 'Sin cobro' }}</span>
+                </td>
+                <td data-etiqueta="Estado">
+                  <span class="gc-etiqueta gc-etiqueta--{{ tono[e.estadoEntrega] }}">{{ nombreEstado[e.estadoEntrega] }}</span>
+                </td>
+                <td>
+                  @if (siguiente[e.estadoEntrega]; as sig) {
+                    <div class="pa-acciones-fila">
+                      <button
+                        type="button"
+                        class="gc-boton gc-boton--secundario gc-boton--chico"
+                        (click)="pedirCambio(sig, [e.idEntrega])"
+                      >
+                        {{ accion[sig] }}<span class="gc-oculto"> la entrega {{ e.idEntrega }}</span>
+                      </button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
+
+@if (pendiente(); as p) {
+  <app-confirmar
+    titulo="¿Cambiar el estado?"
+    [textoConfirmar]="accion[p.estado]"
+    [ocupado]="ocupado()"
+    (confirmar)="confirmarCambio()"
+    (cancelar)="cancelarCambio()"
+  >
+    <p>Vas a marcar {{ textoPendiente(p) }}.</p>
+    <p>El cliente lo verá en su seguimiento y no se puede regresar al estado anterior.</p>
+  </app-confirmar>
+}
+
+@if (generando()) {
+  <app-confirmar
+    titulo="Generar entregas"
+    textoConfirmar="Generar"
+    [ocupado]="ocupado()"
+    (confirmar)="generar()"
+    (cancelar)="cerrarGeneracion()"
+  >
+    <p>
+      Crea las entregas programadas que falten a las suscripciones activas hasta la fecha de corte. Las pausadas,
+      suspendidas y canceladas se omiten, y ninguna entrega se duplica.
+    </p>
+    <div class="gc-campo" [class.gc-campo--error]="errorGeneracion()">
+      <label for="fecha-corte">Fecha de corte</label>
+      <input
+        id="fecha-corte"
+        type="date"
+        [min]="minimoCorte"
+        [max]="maximoCorte"
+        [value]="fechaCorte()"
+        (change)="fechaCorte.set($any($event.target).value)"
+        [attr.aria-invalid]="!!errorGeneracion()"
+        [attr.aria-describedby]="errorGeneracion() ? 'fecha-corte-error' : null"
+      />
+      @if (errorGeneracion(); as mensaje) {
+        <p class="gc-campo__error" id="fecha-corte-error">{{ mensaje }}</p>
+      }
+    </div>
+  </app-confirmar>
+}

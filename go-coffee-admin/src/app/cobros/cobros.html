@@ -1,0 +1,159 @@
+<div class="pa-pagina">
+  <header class="gc-pagina__encabezado">
+    <div>
+      <h1>Cobros</h1>
+      <p class="gc-pagina__bajada">Registra el resultado del cobro de cada ciclo. Un cobro fallido suspende la suscripción.</p>
+    </div>
+  </header>
+
+  <section class="pa-filtros pa-filtros--cobros" aria-label="Filtros">
+    <div class="gc-campo">
+      <label for="desde">Desde</label>
+      <input id="desde" type="date" [value]="rangoDesde()" (change)="elegirFecha('desde', $any($event.target).value)" />
+    </div>
+    <div class="gc-campo">
+      <label for="hasta">Hasta</label>
+      <input id="hasta" type="date" [value]="rangoHasta()" (change)="elegirFecha('hasta', $any($event.target).value)" />
+    </div>
+    <div class="gc-campo">
+      <label for="situacion">Situación</label>
+      <select id="situacion" (change)="filtrar({ situacion: $any($event.target).value || null })">
+        <option value="">Todas</option>
+        @for (s of situaciones; track s.valor) {
+          <option [value]="s.valor" [selected]="s.valor === situacionElegida()">{{ s.texto }} ({{ conteo()[s.valor] }})</option>
+        }
+      </select>
+    </div>
+    <div class="gc-campo">
+      <label for="suscripcion">Suscripción</label>
+      <input
+        id="suscripcion"
+        type="search"
+        inputmode="numeric"
+        data-buscador
+        placeholder="Número"
+        [value]="suscripcionElegida()"
+        (change)="filtrar({ idSuscripcion: $any($event.target).value.replace('#', '').trim() || null })"
+      />
+    </div>
+    <button type="button" class="gc-boton gc-boton--secundario gc-boton--chico" (click)="limpiarFiltros()">Restablecer</button>
+  </section>
+
+  @if (aviso(); as a) {
+    <app-aviso [tono]="a.tono" [cerrable]="true" (cerrar)="aviso.set(null)">{{ a.texto }}</app-aviso>
+  }
+
+  @if (rangoInvalido()) {
+    <app-aviso tono="error">La fecha "desde" debe ser anterior a la fecha "hasta".</app-aviso>
+  } @else if (ciclos.isLoading() && !ciclos.hasValue()) {
+    <app-cargando texto="Cargando ciclos…" />
+  } @else if (ciclos.error()) {
+    <app-mensaje-error [error]="ciclos.error()" (reintentar)="ciclos.reload()" />
+  } @else if (visibles().length === 0) {
+    <app-estado-vacio icono="💳" titulo="No hay ciclos que mostrar">
+      No hay ciclos en ese periodo con los filtros elegidos.
+      <button accion type="button" class="gc-boton gc-boton--secundario" (click)="limpiarFiltros()">Restablecer filtros</button>
+    </app-estado-vacio>
+  } @else {
+    <p class="pa-resumen">
+      {{ visibles().length }} ciclos · {{ conteo().SIN_COBRO }} pendientes · {{ conteo().FALLIDO }} fallidos ·
+      {{ conteo().PAGADO }} pagados
+    </p>
+    <div class="pa-tabla__contenedor">
+      <table class="pa-tabla pa-tabla--tarjetas">
+        <caption class="gc-oculto">Ciclos y cobros</caption>
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Cliente</th>
+            <th scope="col" class="pa-num">Suscripción</th>
+            <th scope="col">Plan</th>
+            <th scope="col" class="pa-num">Monto</th>
+            <th scope="col">Entrega</th>
+            <th scope="col">Cobro</th>
+            <th scope="col"><span class="gc-oculto">Acción</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of visibles(); track c.idCiclo) {
+            @let sit = situacionDe(c);
+            <tr>
+              <td data-etiqueta="Fecha">{{ fechaCorta(c.fechaProgramada) }} · ciclo {{ c.numCiclo }}</td>
+              <td class="pa-tabla__principal">{{ c.suscripcion?.usuario?.email ?? 'Sin cliente' }}</td>
+              <td class="pa-num" data-etiqueta="Suscripción">
+                @if (c.suscripcion; as s) {
+                  <a [routerLink]="['/suscripciones', s.idSuscripcion]">#{{ s.idSuscripcion }}</a>
+                }
+              </td>
+              <td data-etiqueta="Plan">{{ c.suscripcion?.plan?.nombre ?? '—' }}</td>
+              <td class="pa-num" data-etiqueta="Monto">{{ c.precioAplicado !== null ? moneda(c.precioAplicado) : '—' }}</td>
+              <td data-etiqueta="Entrega">
+                @if (c.entrega; as e) {
+                  <span class="gc-etiqueta gc-etiqueta--{{ tonoEntrega[e.estadoEntrega] }}">{{ nombreEntrega[e.estadoEntrega] }}</span>
+                }
+              </td>
+              <td data-etiqueta="Cobro">
+                @if (c.cobros.length) {
+                  <span>
+                    <span class="gc-etiqueta gc-etiqueta--{{ tonoCobro[c.cobros[0].estadoCobro] }}">{{ nombreCobro[c.cobros[0].estadoCobro] }}</span>
+                    <span class="gc-texto-suave"> {{ fechaCorta(c.cobros[0].fechaCobro) }}{{ c.cobros.length > 1 ? ' · ' + c.cobros.length + ' intentos' : '' }}</span>
+                  </span>
+                } @else {
+                  <span class="gc-texto-suave">Sin cobro</span>
+                }
+              </td>
+              <td>
+                @if (sit === 'SIN_COBRO' || sit === 'FALLIDO') {
+                  <div class="pa-acciones-fila">
+                    <button type="button" class="gc-boton gc-boton--secundario gc-boton--chico" (click)="abrirCobro(c)">
+                      Registrar cobro<span class="gc-oculto"> del ciclo {{ c.numCiclo }} de la suscripción {{ c.suscripcion?.idSuscripcion }}</span>
+                    </button>
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (cicloACobrar(); as c) {
+  <app-confirmar
+    titulo="Registrar cobro"
+    textoConfirmar="Registrar"
+    [peligro]="formulario.controls.estadoCobro.value === 'FALLIDO'"
+    [ocupado]="guardando()"
+    (confirmar)="registrar()"
+    (cancelar)="cerrarCobro()"
+  >
+    <p>
+      Suscripción <strong>#{{ c.suscripcion?.idSuscripcion }}</strong> ({{ c.suscripcion?.usuario?.email }}), ciclo
+      {{ c.numCiclo }} del {{ fechaCorta(c.fechaProgramada) }}{{ c.precioAplicado !== null ? ' · ' + moneda(c.precioAplicado) : '' }}.
+    </p>
+    @if (errorCobro(); as mensaje) {
+      <div class="gc-aviso gc-aviso--error" role="alert">{{ mensaje }}</div>
+    }
+    <form class="gc-formulario" [formGroup]="formulario" (ngSubmit)="registrar()" novalidate>
+      <fieldset class="gc-campo pa-opciones" [class.gc-campo--error]="mostrarError('estadoCobro')">
+        <legend>Resultado del cobro</legend>
+        <label><input type="radio" formControlName="estadoCobro" value="PAGADO" /> Pagado</label>
+        <label><input type="radio" formControlName="estadoCobro" value="FALLIDO" /> Fallido</label>
+        @if (mostrarError('estadoCobro')) {
+          <p class="gc-campo__error">Elige si el cobro se pagó o falló.</p>
+        }
+      </fieldset>
+      @if (formulario.controls.estadoCobro.value === 'FALLIDO') {
+        <p class="gc-campo__ayuda">La suscripción quedará suspendida y no generará entregas hasta que se registre un pago.</p>
+      }
+      <div class="gc-campo" [class.gc-campo--error]="mostrarError('referencia')">
+        <label for="referencia">Referencia (opcional)</label>
+        <input id="referencia" type="text" maxlength="160" formControlName="referencia" autocomplete="off" />
+        @if (mostrarError('referencia')) {
+          <p class="gc-campo__error">Usa como máximo 160 caracteres.</p>
+        }
+      </div>
+    </form>
+  </app-confirmar>
+}

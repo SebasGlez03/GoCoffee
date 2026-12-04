@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { cambiosSinGuardarGuard } from './compartido/cambios-sin-guardar.guard';
 import { NoEncontrado } from './compartido/no-encontrado';
-import { Pendiente } from './compartido/pendiente';
 import { SinPermiso } from './compartido/sin-permiso';
 import { Panel } from './disposicion/panel';
 import { autenticadoGuard, invitadoGuard, permisoGuard } from './sesion/guardias';
@@ -23,8 +22,8 @@ export const routes: Routes = [
         path: 'tablero',
         title: 'Tablero · GoCoffee',
         canActivate: [permisoGuard],
-        data: { modulo: 'tablero', titulo: 'Tablero' },
-        component: Pendiente,
+        data: { modulo: 'tablero' },
+        loadComponent: () => import('./tablero/tablero').then((m) => m.Tablero),
       },
       {
         path: 'planes',
@@ -57,31 +56,43 @@ export const routes: Routes = [
       },
       {
         path: 'suscripciones',
-        title: 'Suscripciones · GoCoffee',
         canActivate: [permisoGuard],
-        data: { modulo: 'suscripciones', titulo: 'Suscripciones' },
-        component: Pendiente,
+        data: { modulo: 'suscripciones' },
+        children: [
+          {
+            path: '',
+            title: 'Suscripciones · GoCoffee',
+            loadComponent: () =>
+              import('./suscripciones/listado/suscripciones-listado').then((m) => m.SuscripcionesListado),
+          },
+          {
+            path: ':id',
+            title: 'Detalle de suscripción · GoCoffee',
+            loadComponent: () =>
+              import('./suscripciones/detalle/suscripcion-detalle').then((m) => m.SuscripcionDetalle),
+          },
+        ],
       },
       {
         path: 'entregas',
         title: 'Entregas y armado · GoCoffee',
         canActivate: [permisoGuard],
-        data: { modulo: 'entregas', titulo: 'Entregas y armado' },
-        component: Pendiente,
+        data: { modulo: 'entregas' },
+        loadComponent: () => import('./entregas/entregas').then((m) => m.Entregas),
       },
       {
         path: 'cobros',
         title: 'Cobros · GoCoffee',
         canActivate: [permisoGuard],
-        data: { modulo: 'cobros', titulo: 'Cobros' },
-        component: Pendiente,
+        data: { modulo: 'cobros' },
+        loadComponent: () => import('./cobros/cobros').then((m) => m.Cobros),
       },
       {
         path: 'cambios-plan',
         title: 'Cambios de plan · GoCoffee',
         canActivate: [permisoGuard],
-        data: { modulo: 'cambiosPlan', titulo: 'Cambios de plan' },
-        component: Pendiente,
+        data: { modulo: 'cambiosPlan' },
+        loadComponent: () => import('./cambios-plan/cambios-plan').then((m) => m.CambiosPlan),
       },
       { path: 'sin-permiso', title: 'Sin acceso · GoCoffee', component: SinPermiso },
       { path: '**', title: 'No encontrado · GoCoffee', component: NoEncontrado },

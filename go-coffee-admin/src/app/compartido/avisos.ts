@@ -5,7 +5,6 @@ export interface AvisoPanel {
   texto: string;
 }
 
-/** Resultado de una acción que se muestra en la pantalla a la que se navega después. */
 @Injectable({ providedIn: 'root' })
 export class Avisos {
   private readonly pendiente = signal<AvisoPanel | null>(null);

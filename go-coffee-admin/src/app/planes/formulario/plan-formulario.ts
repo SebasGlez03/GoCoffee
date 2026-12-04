@@ -44,7 +44,6 @@ export class PlanFormulario implements ConCambiosSinGuardar {
   private readonly avisos = inject(Avisos);
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  /** Solo existe al editar (/planes/:id/editar). */
   readonly id = input<string>();
 
   protected readonly esEdicion = computed(() => this.id() !== undefined);

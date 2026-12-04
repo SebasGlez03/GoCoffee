@@ -1,0 +1,177 @@
+@if (noExiste()) {
+  <app-no-encontrado
+    titulo="Esa suscripción no existe"
+    mensaje="Revisa el número o búscala en el listado."
+    enlace="/suscripciones"
+    textoEnlace="Ver suscripciones"
+  />
+} @else {
+  <div class="pa-pagina">
+    <a class="pa-volver" routerLink="/suscripciones">← Suscripciones</a>
+
+    @if (suscripcion.isLoading() && !suscripcion.hasValue()) {
+      <app-cargando texto="Cargando la suscripción…" />
+    } @else if (suscripcion.error()) {
+      <app-mensaje-error [error]="suscripcion.error()" (reintentar)="suscripcion.reload()" />
+    } @else if (suscripcion.hasValue()) {
+      @let s = suscripcion.value();
+      <header class="gc-pagina__encabezado">
+        <div>
+          <span class="gc-pagina__etiqueta">Suscripción #{{ s.id }}</span>
+          <h1>{{ s.cliente?.email ?? 'Sin cliente' }}</h1>
+        </div>
+        <span class="gc-etiqueta gc-etiqueta--{{ tonoEstado[s.estadoSuscripcion] }} pa-etiqueta-grande">
+          {{ nombreEstado[s.estadoSuscripcion] }}
+          @if (s.motivoSuspension) {
+            {{ motivos[s.motivoSuspension] ?? '' }}
+          }
+        </span>
+      </header>
+
+      @if (s.cobrosFallidosPendientes) {
+        <div class="gc-aviso gc-aviso--error" role="status">
+          <span>
+            Tiene {{ s.cobrosFallidosPendientes }}
+            {{ s.cobrosFallidosPendientes === 1 ? 'ciclo con cobro fallido' : 'ciclos con cobro fallido' }}. No genera
+            entregas hasta que se registre un cobro pagado.
+          </span>
+          @if (verCobros()) {
+            <a routerLink="/cobros" [queryParams]="{ idSuscripcion: s.id }">Registrar cobro</a>
+          }
+        </div>
+      }
+
+      <div class="pa-rejilla">
+        <section class="pa-tarjeta" aria-labelledby="titulo-plan">
+          <h2 id="titulo-plan">Plan y preferencias</h2>
+          <dl class="pa-datos">
+            <div><dt>Plan</dt><dd>{{ s.plan.nombre }} (#{{ s.plan.idPlan }})</dd></div>
+            <div><dt>Precio por entrega</dt><dd>{{ moneda(s.plan.precio) }}</dd></div>
+            <div><dt>Contenido</dt><dd>{{ bolsas(s.plan.cantidadBolsas) }}</dd></div>
+            <div><dt>Frecuencia</dt><dd>{{ nombreFrecuencia[s.plan.frecuenciaEntrega] }}</dd></div>
+            <div><dt>Día preferido</dt><dd>{{ nombreDia[s.diaSemanaEntrega] }}</dd></div>
+            <div><dt>Molienda</dt><dd>{{ nombreMolienda[s.tipoMolienda] }}</dd></div>
+            <div><dt>Inicio</dt><dd>{{ fecha(s.fechaInicio) }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="pa-tarjeta" aria-labelledby="titulo-envio">
+          <h2 id="titulo-envio">Envío</h2>
+          <dl class="pa-datos">
+            @if (s.direccionEntrega; as dir) {
+              <div><dt>Dirección</dt><dd>{{ dir.calle }} {{ dir.numeroCasa }}</dd></div>
+              <div><dt>Código postal</dt><dd>{{ dir.codigoPostal }}</dd></div>
+              <div><dt>Estado</dt><dd>{{ dir.estado }}</dd></div>
+            } @else {
+              <div><dt>Dirección</dt><dd>Sin registrar</dd></div>
+            }
+            <div>
+              <dt>Próxima entrega</dt>
+              <dd>
+                @if (s.proximaEntrega; as p) {
+                  {{ fecha(p.fecha) }} · ciclo {{ p.numCiclo }} · {{ p.pagada ? 'pagada' : 'sin cobro' }}
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      <section class="pa-tarjeta" aria-labelledby="titulo-ciclos">
+        <h2 id="titulo-ciclos">Historial de ciclos</h2>
+        @if (s.ciclos.length === 0) {
+          <p class="gc-texto-suave">Todavía no se ha generado ningún ciclo.</p>
+        } @else {
+          <div class="pa-tabla__contenedor">
+            <table class="pa-tabla pa-tabla--compacta pa-tabla--tarjetas">
+              <thead>
+                <tr>
+                  <th scope="col" class="pa-num">Ciclo</th>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Plan aplicado</th>
+                  <th scope="col" class="pa-num">Precio</th>
+                  <th scope="col">Entrega</th>
+                  <th scope="col">Cobro</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of s.ciclos; track c.idCiclo) {
+                  <tr>
+                    <td class="pa-num" data-etiqueta="Ciclo">{{ c.numCiclo }}</td>
+                    <td class="pa-tabla__principal">{{ fechaCorta(c.fechaProgramada) }}</td>
+                    <td data-etiqueta="Plan">{{ c.plan?.nombre ?? s.plan.nombre }}</td>
+                    <td class="pa-num" data-etiqueta="Precio">{{ c.precioAplicado !== null ? moneda(c.precioAplicado) : '—' }}</td>
+                    <td data-etiqueta="Entrega">
+                      @if (c.entrega; as e) {
+                        <span class="gc-etiqueta gc-etiqueta--{{ tonoEntrega[e.estadoEntrega] }}">{{ nombreEntrega[e.estadoEntrega] }}</span>
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td data-etiqueta="Cobro">
+                      @if (c.cobros.length) {
+                        <span>
+                          <span class="gc-etiqueta gc-etiqueta--{{ tonoCobro[c.cobros[0].estadoCobro] }}">
+                            {{ nombreCobro[c.cobros[0].estadoCobro] }}
+                          </span>
+                          @if (c.cobros.length > 1) {
+                            <span class="gc-texto-suave"> · {{ c.cobros.length }} intentos</span>
+                          }
+                        </span>
+                      } @else {
+                        <span class="gc-texto-suave">Sin cobro</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="pa-tarjeta" aria-labelledby="titulo-cambios">
+        <h2 id="titulo-cambios">Cambios de plan</h2>
+        @if (s.cambiosPlan.length === 0) {
+          <p class="gc-texto-suave">El cliente no ha solicitado cambios de plan.</p>
+        } @else {
+          <div class="pa-tabla__contenedor">
+            <table class="pa-tabla pa-tabla--compacta pa-tabla--tarjetas">
+              <thead>
+                <tr>
+                  <th scope="col">Solicitud</th>
+                  <th scope="col">Cambio</th>
+                  <th scope="col">Desde el ciclo</th>
+                  <th scope="col">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of s.cambiosPlan; track c.idSolicitud) {
+                  <tr>
+                    <td class="pa-tabla__principal">{{ fechaCorta(c.fechaSolicitud) }}</td>
+                    <td data-etiqueta="Cambio">
+                      {{ c.planAnterior }}{{ c.precioAnterior !== null ? ' (' + moneda(c.precioAnterior) + ')' : '' }} →
+                      {{ c.planNuevo }}{{ c.precioNuevo !== null ? ' (' + moneda(c.precioNuevo) + ')' : '' }}
+                    </td>
+                    <td data-etiqueta="Desde el ciclo">{{ c.numCicloAplicacion }} · {{ fechaCorta(c.fechaNuevoCiclo) }}</td>
+                    <td data-etiqueta="Estado">
+                      <span class="gc-etiqueta gc-etiqueta--{{ tonoSolicitud[c.estadoSolicitud] }}">{{ nombreSolicitud[c.estadoSolicitud] }}</span>
+                      @if (c.fechaAplicacion) {
+                        <span class="gc-texto-suave"> · aplicado</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (verCambios()) {
+            <a class="pa-enlace-seccion" routerLink="/cambios-plan">Ir a cambios de plan</a>
+          }
+        }
+      </section>
+    }
+  </div>
+}

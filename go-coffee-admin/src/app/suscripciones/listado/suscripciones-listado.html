@@ -1,0 +1,127 @@
+<div class="pa-pagina">
+  <header class="gc-pagina__encabezado">
+    <div>
+      <h1>Suscripciones</h1>
+      <p class="gc-pagina__bajada">Consulta y monitoreo de suscripciones por cliente, estado y plan.</p>
+    </div>
+  </header>
+
+  <section class="pa-filtros" aria-label="Filtros">
+    <div class="gc-campo pa-filtros__busqueda">
+      <label for="buscar-suscripcion">Buscar</label>
+      <input
+        id="buscar-suscripcion"
+        type="search"
+        data-buscador
+        placeholder="Correo del cliente o #número"
+        autocomplete="off"
+        [formControl]="buscador"
+      />
+    </div>
+    <div class="gc-campo">
+      <label for="filtro-estado">Estado</label>
+      <select id="filtro-estado" (change)="filtrar({ estado: $any($event.target).value || null })">
+        <option value="">Todos</option>
+        @for (e of estados; track e) {
+          <option [value]="e" [selected]="e === estadoElegido()">{{ nombreEstado[e] }}</option>
+        }
+      </select>
+    </div>
+    <div class="gc-campo">
+      <label for="filtro-plan">Plan</label>
+      <select id="filtro-plan" (change)="filtrar({ planId: $any($event.target).value || null })">
+        <option value="">Todos</option>
+        @for (p of opcionesPlan(); track p.idPlan) {
+          <option [value]="p.idPlan" [selected]="'' + p.idPlan === planElegido()">
+            {{ p.nombre }}{{ p.estado === 'INACTIVO' ? ' (retirado)' : '' }}
+          </option>
+        }
+      </select>
+    </div>
+    @if (hayFiltros()) {
+      <button type="button" class="gc-boton gc-boton--secundario gc-boton--chico" (click)="limpiarFiltros()">
+        Limpiar filtros
+      </button>
+    }
+  </section>
+
+  @if (resultado.isLoading() && !resultado.hasValue()) {
+    <app-cargando texto="Cargando suscripciones…" />
+  } @else if (resultado.error()) {
+    <app-mensaje-error [error]="resultado.error()" (reintentar)="resultado.reload()" />
+  } @else if (resultado.hasValue()) {
+    @let r = resultado.value();
+    @if (r.total === 0) {
+      @if (hayFiltros()) {
+        <app-estado-vacio icono="🔍" titulo="Sin resultados">
+          Ninguna suscripción coincide con la búsqueda o los filtros.
+          <button accion type="button" class="gc-boton gc-boton--secundario" (click)="limpiarFiltros()">Limpiar filtros</button>
+        </app-estado-vacio>
+      } @else {
+        <app-estado-vacio icono="👥" titulo="Todavía no hay suscripciones">
+          Las suscripciones aparecen aquí en cuanto un cliente se suscribe desde el portal.
+        </app-estado-vacio>
+      }
+    } @else {
+      <div class="pa-tabla__contenedor" [class.pa-cargando-suave]="resultado.isLoading()">
+        <table class="pa-tabla pa-tabla--tarjetas">
+          <caption class="gc-oculto">Suscripciones</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="pa-num">#</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Plan</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Entrega</th>
+              <th scope="col">Próxima entrega</th>
+              <th scope="col" class="pa-num">Cobros fallidos</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of r.elementos; track s.id) {
+              <tr>
+                <td class="pa-num" data-etiqueta="Suscripción"><a [routerLink]="['/suscripciones', s.id]">#{{ s.id }}</a></td>
+                <td class="pa-tabla__principal">
+                  <a [routerLink]="['/suscripciones', s.id]">{{ s.cliente?.email ?? 'Sin cliente' }}</a>
+                </td>
+                <td data-etiqueta="Plan">{{ s.plan.nombre }}</td>
+                <td data-etiqueta="Estado">
+                  <span class="gc-etiqueta gc-etiqueta--{{ tono[s.estadoSuscripcion] }}">{{ nombreEstado[s.estadoSuscripcion] }}</span>
+                </td>
+                <td data-etiqueta="Entrega">{{ nombreDia[s.diaSemanaEntrega] }} · {{ nombreMolienda[s.tipoMolienda] }}</td>
+                <td data-etiqueta="Próxima entrega">
+                  @if (s.proximaEntrega; as p) {
+                    <span>
+                      {{ fechaCorta(p.fecha) }}
+                      @if (p.pagada) {
+                        <span class="gc-etiqueta gc-etiqueta--exito">Pagada</span>
+                      } @else {
+                        <span class="gc-etiqueta gc-etiqueta--neutro">Sin cobro</span>
+                      }
+                    </span>
+                  } @else {
+                    <span class="gc-texto-suave">—</span>
+                  }
+                </td>
+                <td class="pa-num" data-etiqueta="Cobros fallidos">
+                  @if (s.cobrosFallidosPendientes) {
+                    <span class="gc-etiqueta gc-etiqueta--peligro">{{ s.cobrosFallidosPendientes }}</span>
+                  } @else {
+                    0
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-paginador
+        [pagina]="r.pagina"
+        [porPagina]="r.porPagina"
+        [total]="r.total"
+        [totalPaginas]="r.totalPaginas"
+        (cambiar)="irAPagina($event)"
+      />
+    }
+  }
+</div>

@@ -779,6 +779,226 @@ ol {
   padding-top: 0.5rem;
 }
 
+/* ---------- Tablero ---------- */
+.pa-indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 0.75rem;
+}
+
+.pa-indicador {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  padding: 0.9rem 1rem;
+  background: var(--pa-superficie);
+  border: 1px solid var(--pa-borde);
+  border-radius: var(--radio-grande);
+  box-shadow: var(--sombra);
+}
+
+.pa-indicador h2 {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--pa-texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pa-indicador__valor {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.pa-indicador__nota {
+  font-size: 0.82rem;
+  color: var(--pa-texto-suave);
+}
+
+.pa-indicador__enlace,
+.pa-enlace-seccion {
+  justify-self: start;
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.pa-alertas {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.pa-alertas .gc-aviso {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.pa-alertas .gc-aviso a,
+.gc-aviso > a {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pa-capitalizar {
+  display: inline-block;
+}
+
+.pa-capitalizar::first-letter {
+  text-transform: uppercase;
+}
+
+.pa-barra-celda {
+  width: 35%;
+}
+
+.pa-barra {
+  display: block;
+  height: 0.5rem;
+  background: var(--neutro-fondo);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.pa-barra__relleno {
+  display: block;
+  height: 100%;
+  background: var(--pa-acento);
+  border-radius: 999px;
+}
+
+/* ---------- Listados con páginas y selección ---------- */
+.pa-paginador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  font-size: 0.85rem;
+  color: var(--pa-texto-suave);
+}
+
+.pa-paginador__botones {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.pa-cargando-suave {
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
+.pa-etiqueta-grande {
+  font-size: 0.85rem;
+  padding: 0.25rem 0.75rem;
+}
+
+.pa-seccion {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.pa-seccion__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.2rem;
+}
+
+.pa-acciones-lote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.5rem;
+  background: var(--pa-acento-suave);
+  border-radius: var(--radio);
+  font-size: 0.85rem;
+}
+
+.pa-tabla__check {
+  width: 2.25rem;
+  text-align: center !important;
+}
+
+.pa-tabla__check input {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.pa-fila--seleccionada td {
+  background: var(--pa-acento-suave);
+}
+
+.pa-lista-rechazos {
+  margin: 0.35rem 0 0 1.1rem;
+  font-size: 0.85rem;
+}
+
+/* ---------- Entregas y cobros ---------- */
+.pa-filtros--dia {
+  grid-template-columns: auto minmax(150px, 220px);
+  justify-content: start;
+}
+
+.pa-filtros--cobros {
+  grid-template-columns: repeat(2, minmax(140px, 170px)) minmax(170px, 230px) minmax(110px, 150px) auto;
+  justify-content: start;
+}
+
+.pa-dia {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+.pa-dia__titulo {
+  font-weight: 600;
+}
+
+.pa-armado {
+  display: grid;
+  grid-template-columns: minmax(160px, auto) minmax(0, 2fr) minmax(0, 1.4fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.pa-armado__total {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem 1rem;
+  background: var(--pa-acento-suave);
+  border-radius: var(--radio);
+  color: var(--pa-texto-suave);
+  font-size: 0.85rem;
+}
+
+.pa-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.pa-opciones legend {
+  width: 100%;
+  margin-bottom: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.pa-opciones label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 500;
+}
+
 /* ---------- Puntos de quiebre ---------- */
 @media (max-width: 1280px) {
   .pa-pagina {
@@ -797,6 +1017,14 @@ ol {
 
   .pa-filtros__busqueda {
     grid-column: 1 / -1;
+  }
+
+  .pa-filtros--cobros {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pa-armado {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -846,8 +1074,31 @@ ol {
     flex: 1;
   }
 
-  .pa-filtros {
+  .pa-filtros,
+  .pa-filtros--dia,
+  .pa-filtros--cobros {
     grid-template-columns: 1fr;
+  }
+
+  .pa-dia .gc-campo {
+    flex: 1;
+  }
+
+  .pa-indicador__valor {
+    font-size: 1.45rem;
+  }
+
+  .pa-barra-celda {
+    display: none;
+  }
+
+  .pa-paginador {
+    justify-content: center;
+  }
+
+  .pa-tabla--tarjetas .pa-tabla__check {
+    width: auto;
+    justify-content: flex-start;
   }
 
   .pa-tabla--tarjetas thead {
@@ -865,7 +1116,7 @@ ol {
     border-bottom: 0;
   }
 
-  .pa-tabla--tarjetas td,
+  .pa-tabla.pa-tabla--tarjetas td,
   .pa-tabla--tarjetas tbody tr:last-child td {
     display: flex;
     justify-content: space-between;

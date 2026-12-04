@@ -1,0 +1,150 @@
+<div class="pa-pagina">
+  <header class="gc-pagina__encabezado">
+    <div>
+      <h1>Tablero</h1>
+      <p class="gc-pagina__bajada">Cómo va el negocio hoy y qué hay que despachar esta semana.</p>
+    </div>
+    <div class="gc-pagina__acciones">
+      <button type="button" class="gc-boton gc-boton--secundario" [disabled]="datos.isLoading()" (click)="datos.reload()">
+        {{ datos.isLoading() ? 'Actualizando…' : '↻ Actualizar' }}
+      </button>
+    </div>
+  </header>
+
+  @if (datos.isLoading() && !datos.hasValue()) {
+    <app-cargando texto="Calculando indicadores…" />
+  } @else if (datos.error()) {
+    <app-mensaje-error [error]="datos.error()" (reintentar)="datos.reload()" />
+  } @else if (datos.hasValue()) {
+    @let d = datos.value();
+    <section class="pa-indicadores" aria-label="Indicadores principales">
+      <article class="pa-indicador">
+        <h2>Suscriptores activos</h2>
+        <p class="pa-indicador__valor">{{ d.suscripciones.ACTIVA }}</p>
+        <p class="pa-indicador__nota">
+          {{ d.suscripciones.PAUSADA }} pausadas · {{ d.suscripciones.SUSPENDIDA }} suspendidas ·
+          {{ d.suscripciones.CANCELADA }} canceladas
+        </p>
+        <a class="pa-indicador__enlace" routerLink="/suscripciones" [queryParams]="{ estado: 'ACTIVA' }">Ver suscripciones</a>
+      </article>
+      <article class="pa-indicador">
+        <h2>Ingreso recurrente mensual</h2>
+        <p class="pa-indicador__valor">{{ moneda(d.ingresoRecurrenteMensual) }}</p>
+        <p class="pa-indicador__nota">Estimado con las suscripciones activas.</p>
+      </article>
+      <article class="pa-indicador">
+        <h2>Cobrado este mes</h2>
+        <p class="pa-indicador__valor">{{ moneda(d.cobradoEnElMes) }}</p>
+        <p class="pa-indicador__nota">Del {{ fechaCorta(d.periodo.desde) }} al {{ fechaCorta(d.periodo.hasta) }}.</p>
+      </article>
+      <article class="pa-indicador">
+        <h2>Pendientes de despacho</h2>
+        <p class="pa-indicador__valor">{{ d.despacho.porArmar + d.despacho.armadas + d.despacho.enviadas }}</p>
+        <p class="pa-indicador__nota">
+          {{ d.despacho.porArmar }} por armar · {{ d.despacho.armadas }} armadas · {{ d.despacho.enviadas }} en camino
+        </p>
+        <a class="pa-indicador__enlace" routerLink="/entregas">Ir a entregas</a>
+      </article>
+    </section>
+
+    @if (d.cobrosFallidosPendientes || d.solicitudesCambioPendientes || d.despacho.sinPago) {
+      <section class="pa-alertas" aria-label="Requiere atención">
+        @if (d.cobrosFallidosPendientes) {
+          <div class="gc-aviso gc-aviso--error">
+            <span>
+              <strong>{{ d.cobrosFallidosPendientes }}</strong>
+              {{ d.cobrosFallidosPendientes === 1 ? 'ciclo con cobro fallido' : 'ciclos con cobro fallido' }} sin regularizar.
+            </span>
+            @if (verCobros()) {
+              <a routerLink="/cobros" [queryParams]="{ situacion: 'FALLIDO' }">Revisar cobros</a>
+            }
+          </div>
+        }
+        @if (d.solicitudesCambioPendientes) {
+          <div class="gc-aviso gc-aviso--advertencia">
+            <span>
+              <strong>{{ d.solicitudesCambioPendientes }}</strong>
+              {{ d.solicitudesCambioPendientes === 1 ? 'solicitud de cambio de plan espera' : 'solicitudes de cambio de plan esperan' }} aprobación.
+            </span>
+            @if (verCambios()) {
+              <a routerLink="/cambios-plan">Revisar solicitudes</a>
+            }
+          </div>
+        }
+        @if (d.despacho.sinPago) {
+          <div class="gc-aviso gc-aviso--info">
+            <span>
+              <strong>{{ d.despacho.sinPago }}</strong>
+              {{ d.despacho.sinPago === 1 ? 'entrega de esta semana todavía no tiene' : 'entregas de esta semana todavía no tienen' }} cobro pagado.
+            </span>
+            @if (verCobros()) {
+              <a routerLink="/cobros" [queryParams]="{ situacion: 'SIN_COBRO' }">Ver pendientes de cobro</a>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <div class="pa-rejilla">
+      <section class="pa-tarjeta" aria-labelledby="titulo-semana">
+        <h2 id="titulo-semana">Entregas de los próximos 7 días</h2>
+        <table class="pa-tabla pa-tabla--compacta">
+          <thead>
+            <tr>
+              <th scope="col">Día</th>
+              <th scope="col" class="pa-num">Programadas</th>
+              <th scope="col" class="pa-num">Pagadas</th>
+              <th scope="col"><span class="gc-oculto">Gráfica</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (dia of d.proximosDias; track dia.fecha) {
+              <tr>
+                <td>
+                  <a routerLink="/entregas" [queryParams]="{ fecha: dia.fecha }">
+                    <span class="pa-capitalizar">{{ etiquetaDia(dia.fecha) }}</span>
+                  </a>
+                </td>
+                <td class="pa-num">{{ dia.programadas }}</td>
+                <td class="pa-num">{{ dia.pagadas }}</td>
+                <td class="pa-barra-celda" aria-hidden="true">
+                  <span class="pa-barra"><span class="pa-barra__relleno" [style.width]="porcentaje(dia.programadas, maximoDia())"></span></span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <section class="pa-tarjeta" aria-labelledby="titulo-planes">
+        <h2 id="titulo-planes">Ingreso mensual por plan</h2>
+        @if (d.planesActivos.length === 0) {
+          <p class="gc-texto-suave">Todavía no hay suscripciones activas.</p>
+        } @else {
+          <table class="pa-tabla pa-tabla--compacta">
+            <thead>
+              <tr>
+                <th scope="col">Plan</th>
+                <th scope="col" class="pa-num">Activas</th>
+                <th scope="col" class="pa-num">Ingreso</th>
+                <th scope="col"><span class="gc-oculto">Gráfica</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (plan of d.planesActivos; track plan.nombre) {
+                <tr>
+                  <td>{{ plan.nombre }}</td>
+                  <td class="pa-num">{{ plan.suscripciones }}</td>
+                  <td class="pa-num">{{ moneda(plan.ingresoMensual) }}</td>
+                  <td class="pa-barra-celda" aria-hidden="true">
+                    <span class="pa-barra"><span class="pa-barra__relleno" [style.width]="porcentaje(plan.ingresoMensual, maximoPlan())"></span></span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+    </div>
+  }
+</div>

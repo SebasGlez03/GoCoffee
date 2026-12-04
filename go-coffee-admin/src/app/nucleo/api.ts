@@ -43,10 +43,6 @@ export class Api {
   }
 }
 
-/**
- * Lectura reactiva con httpResource: se vuelve a pedir sola cuando cambian las
- * señales que usa `ruta` o `parametros`. Si `ruta` regresa undefined, no pide nada.
- */
 export function recursoApi<T>(ruta: () => string | undefined, parametros?: () => Parametros) {
   return httpResource<T>(
     () => {
