@@ -945,7 +945,7 @@ ol {
 }
 
 .pa-filtros--cobros {
-  grid-template-columns: repeat(2, minmax(140px, 170px)) minmax(170px, 230px) minmax(110px, 150px) auto;
+  grid-template-columns: repeat(2, minmax(140px, 170px)) minmax(170px, 230px) minmax(200px, 1fr) minmax(110px, 130px) auto;
   justify-content: start;
 }
 

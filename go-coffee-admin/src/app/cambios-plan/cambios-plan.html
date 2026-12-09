@@ -29,6 +29,11 @@
         <option value="TODAS" [selected]="estadoElegido() === ''">Todas</option>
       </select>
     </div>
+    @if (hayFiltros()) {
+      <button type="button" class="gc-boton gc-boton--secundario gc-boton--chico" (click)="limpiarFiltros()">
+        Limpiar filtros
+      </button>
+    }
   </section>
 
   @if (aviso(); as a) {
@@ -83,10 +88,10 @@
               <td>
                 @if (s.estadoSolicitud === 'PENDIENTE') {
                   <div class="pa-acciones-fila">
-                    <button type="button" class="gc-boton gc-boton--chico" (click)="resolucion.set({ solicitud: s, aceptar: true })">
+                    <button type="button" class="gc-boton gc-boton--chico" (click)="abrir(s, true)">
                       Aprobar<span class="gc-oculto"> la solicitud de {{ s.suscripcion.usuario?.email }}</span>
                     </button>
-                    <button type="button" class="gc-boton gc-boton--peligro-suave gc-boton--chico" (click)="resolucion.set({ solicitud: s, aceptar: false })">
+                    <button type="button" class="gc-boton gc-boton--peligro-suave gc-boton--chico" (click)="abrir(s, false)">
                       Rechazar<span class="gc-oculto"> la solicitud de {{ s.suscripcion.usuario?.email }}</span>
                     </button>
                   </div>
@@ -116,7 +121,23 @@
       ({{ moneda(r.solicitud.precioNuevo ?? r.solicitud.planNuevo.precio) }} por entrega).
     </p>
     @if (r.aceptar) {
-      <p>Se aplicará desde el ciclo {{ r.solicitud.numCicloAplicacion }} ({{ fechaCorta(r.solicitud.fechaNuevoCiclo) }}).</p>
+      <div class="gc-campo">
+        <label for="ciclo-aplicacion">Se aplica desde el ciclo</label>
+        @if (errorCiclos(); as mensaje) {
+          <p class="gc-campo__error">{{ mensaje }}</p>
+        } @else if (ciclos(); as lista) {
+          <select id="ciclo-aplicacion" (change)="cicloElegido.set(+$any($event.target).value)">
+            @for (c of lista; track c.numCiclo) {
+              <option [value]="c.numCiclo" [selected]="c.numCiclo === cicloElegido()">
+                Ciclo {{ c.numCiclo }} · {{ fechaCorta(c.fecha) }}{{ c.numCiclo === r.solicitud.numCicloAplicacion ? ' (el que pidió el cliente)' : '' }}
+              </option>
+            }
+          </select>
+          <p class="gc-campo__ayuda">Puedes moverlo a otro de los próximos 12 ciclos si el que pidió ya no conviene.</p>
+        } @else {
+          <p class="gc-campo__ayuda">Cargando ciclos…</p>
+        }
+      </div>
     } @else {
       <p>El cliente conserva su plan actual. La decisión no se puede cambiar después.</p>
     }

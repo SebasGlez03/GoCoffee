@@ -246,6 +246,8 @@ export interface SolicitarCambioPlanCuerpo {
 }
 
 export interface ResolverCambioPlanCuerpo {
+  /** Al aprobar, el administrador puede mover el ciclo de aplicación a otro de los próximos 12. */
+  numCicloAplicacion?: number;
   aceptar: boolean;
 }
 
@@ -506,7 +508,10 @@ export interface ReporteArmadoRespuesta {
 
 export interface TableroRespuesta {
   periodo: { desde: Date; hasta: Date };
+  /** Suscripciones por estado actual. */
   suscripciones: Record<EstadoSuscripcion, number> & { total: number };
+  /** Canceladas dentro del periodo (mes actual). */
+  canceladasEnElPeriodo: number;
   /** Suma de las suscripciones activas: SEMANAL ×52/12, QUINCENAL ×2, MENSUAL ×1. */
   ingresoRecurrenteMensual: number;
   cobradoEnElMes: number;

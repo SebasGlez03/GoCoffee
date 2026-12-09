@@ -13,7 +13,7 @@ import { Api, recursoApi } from '../nucleo/api';
 import { aErrorApi } from '../nucleo/errores';
 import { NOMBRE_ESTADO_SOLICITUD, NOMBRE_FRECUENCIA, TONO_SOLICITUD, fechaCorta, moneda } from '../nucleo/formato';
 import { ESTADOS_SOLICITUD } from '../nucleo/tipos';
-import type { SolicitudCambioPlan } from '../nucleo/tipos';
+import type { OpcionesCambioPlan, SolicitudCambioPlan } from '../nucleo/tipos';
 
 interface Resolucion {
   solicitud: SolicitudCambioPlan;
@@ -61,6 +61,11 @@ export class CambiosPlan {
   protected readonly aviso = signal<AvisoPanel | null>(null);
   protected readonly resolucion = signal<Resolucion | null>(null);
   protected readonly ocupado = signal(false);
+  /** Ciclos a los que el administrador puede mover el cambio al aprobarlo. */
+  protected readonly ciclos = signal<OpcionesCambioPlan['ciclosAplicacion'] | null>(null);
+  protected readonly cicloElegido = signal<number | null>(null);
+  protected readonly errorCiclos = signal<string | null>(null);
+  protected readonly hayFiltros = computed(() => !!this.q()?.trim() || this.estado() !== undefined);
 
   protected readonly estados = ESTADOS_SOLICITUD;
   protected readonly nombreEstado = NOMBRE_ESTADO_SOLICITUD;
@@ -84,6 +89,30 @@ export class CambiosPlan {
       .subscribe((texto) => this.filtrar({ q: texto || null }));
   }
 
+  protected limpiarFiltros() {
+    this.buscador.setValue('', { emitEvent: false });
+    void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+  }
+
+  protected abrir(solicitud: SolicitudCambioPlan, aceptar: boolean) {
+    this.ciclos.set(null);
+    this.errorCiclos.set(null);
+    this.cicloElegido.set(solicitud.numCicloAplicacion);
+    this.resolucion.set({ solicitud, aceptar });
+    if (!aceptar) return;
+    this.api
+      .obtener<OpcionesCambioPlan>(`/suscripciones/${solicitud.idSuscripcion}/cambios-plan/opciones`)
+      .subscribe({
+        next: (opciones) => {
+          this.ciclos.set(opciones.ciclosAplicacion);
+          if (!opciones.ciclosAplicacion.some((c) => c.numCiclo === solicitud.numCicloAplicacion)) {
+            this.cicloElegido.set(opciones.ciclosAplicacion[0]?.numCiclo ?? null);
+          }
+        },
+        error: (error: unknown) => this.errorCiclos.set(aErrorApi(error).message),
+      });
+  }
+
   protected filtrar(cambios: Record<string, string | null>) {
     void this.router.navigate([], { queryParams: cambios, queryParamsHandling: 'merge', replaceUrl: true });
   }
@@ -92,8 +121,13 @@ export class CambiosPlan {
     const r = this.resolucion();
     if (!r) return;
     this.ocupado.set(true);
+    const ciclo = this.cicloElegido();
+    const cuerpo =
+      r.aceptar && ciclo !== null && ciclo !== r.solicitud.numCicloAplicacion
+        ? { aceptar: true, numCicloAplicacion: ciclo }
+        : { aceptar: r.aceptar };
     this.api
-      .modificar<SolicitudCambioPlan>(`/cambios-plan/${r.solicitud.idSolicitud}/resolucion`, { aceptar: r.aceptar })
+      .modificar<SolicitudCambioPlan>(`/cambios-plan/${r.solicitud.idSolicitud}/resolucion`, cuerpo)
       .subscribe({
         next: (s) => {
           const cliente = s.suscripcion.usuario?.email ?? `la suscripción #${s.idSuscripcion}`;

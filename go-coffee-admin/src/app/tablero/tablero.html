@@ -23,7 +23,7 @@
         <p class="pa-indicador__valor">{{ d.suscripciones.ACTIVA }}</p>
         <p class="pa-indicador__nota">
           {{ d.suscripciones.PAUSADA }} pausadas · {{ d.suscripciones.SUSPENDIDA }} suspendidas ·
-          {{ d.suscripciones.CANCELADA }} canceladas
+          {{ d.canceladasEnElPeriodo }} {{ d.canceladasEnElPeriodo === 1 ? 'cancelada' : 'canceladas' }} este mes
         </p>
         <a class="pa-indicador__enlace" routerLink="/suscripciones" [queryParams]="{ estado: 'ACTIVA' }">Ver suscripciones</a>
       </article>

@@ -1,4 +1,4 @@
-import { IsBoolean, IsInt, IsNumber, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsNumber, IsOptional, Min } from 'class-validator';
 import type {
   ResolverCambioPlanCuerpo,
   SolicitarCambioPlanCuerpo,
@@ -12,4 +12,8 @@ export class SolicitarCambioDto implements SolicitarCambioPlanCuerpo {
 
 export class ResolverCambioDto implements ResolverCambioPlanCuerpo {
   @IsBoolean() aceptar!: boolean;
+  @IsOptional()
+  @IsInt({ message: 'El ciclo de aplicación debe ser un número.' })
+  @Min(1)
+  numCicloAplicacion?: number;
 }

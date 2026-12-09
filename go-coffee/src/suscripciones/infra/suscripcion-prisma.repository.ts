@@ -194,6 +194,7 @@ export class SuscripcionPrismaRepository implements SuscripcionRepository {
           tipoMolienda: entidad.tipoMolienda,
           fechaInicio: entidad.fechaInicio,
           estadoSuscripcion: entidad.estadoSuscripcion,
+          ...(entidad.estadoSuscripcion === 'CANCELADA' && { fechaCancelacion: new Date() }),
           direccionEntrega:
             entidad.direccionEntrega !== undefined
               ? {

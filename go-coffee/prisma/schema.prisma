@@ -43,6 +43,7 @@ model Suscripcion {
   fechaInicio        DateTime                      @default(now())
   estadoSuscripcion  String
   motivoSuspension   String?
+  fechaCancelacion   DateTime?
   // Nullable solo para registros anteriores cuyo propietario no se conoce.
   usuarioId          Int?
   usuario            Usuario?                      @relation("PropietarioSuscripcion", fields: [usuarioId], references: [idUsuario])

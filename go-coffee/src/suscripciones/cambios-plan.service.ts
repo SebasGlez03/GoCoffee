@@ -197,7 +197,7 @@ export class CambiosPlanService {
     });
   }
 
-  async resolver(id: number, aceptar: boolean) {
+  async resolver(id: number, aceptar: boolean, numCicloAplicacion?: number) {
     const original =
       await this.prisma.client.solicitudCambioPlanSuscrito.findUnique({
         where: { idSolicitud: id },
@@ -230,10 +230,10 @@ export class CambiosPlanService {
           throw new ConflictException(
             'El plan o precio cambió. Rechaza esta solicitud y solicita una nueva.',
           );
-        const fechaNuevoCiclo = this.fechaParaCiclo(
-          s,
-          solicitud.numCicloAplicacion,
-        );
+        const numCiclo = numCicloAplicacion ?? solicitud.numCicloAplicacion;
+        if (numCiclo > this.siguiente(s).numCiclo + 11)
+          throw new BadRequestException('Elige uno de los próximos 12 ciclos.');
+        const fechaNuevoCiclo = this.fechaParaCiclo(s, numCiclo);
         if (
           await tx.suscripcion.findFirst({
             where: {
@@ -252,6 +252,7 @@ export class CambiosPlanService {
           data: {
             estadoSolicitud: 'ACEPTADA',
             fechaResolucion: new Date(),
+            numCicloAplicacion: numCiclo,
             fechaNuevoCiclo,
           },
           include: incluir,

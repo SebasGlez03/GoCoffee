@@ -416,7 +416,7 @@ export class AdministracionService {
     const desde = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), 1));
     const hasta = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() + 1, 1) - 1);
 
-    const [porEstado, activas, cobrado, conFallido, solicitudes, proximos, armadas, enviadas] = await Promise.all([
+    const [porEstado, activas, cobrado, conFallido, solicitudes, proximos, armadas, enviadas, canceladas] = await Promise.all([
       this.prisma.client.suscripcion.groupBy({ by: ['estadoSuscripcion'], _count: { _all: true } }),
       this.prisma.client.suscripcion.findMany({
         where: { estadoSuscripcion: 'ACTIVA' },
@@ -441,6 +441,9 @@ export class AdministracionService {
       }),
       this.prisma.client.entrega.count({ where: { estadoEntrega: 'ARMADA' } }),
       this.prisma.client.entrega.count({ where: { estadoEntrega: 'ENVIADA' } }),
+      this.prisma.client.suscripcion.count({
+        where: { estadoSuscripcion: 'CANCELADA', fechaCancelacion: { gte: desde, lte: hasta } },
+      }),
     ]);
 
     const suscripciones = { ACTIVA: 0, PAUSADA: 0, SUSPENDIDA: 0, CANCELADA: 0, total: 0 };
@@ -471,6 +474,7 @@ export class AdministracionService {
     return {
       periodo: { desde, hasta },
       suscripciones,
+      canceladasEnElPeriodo: canceladas,
       ingresoRecurrenteMensual: redondear(mrr),
       cobradoEnElMes: redondear(cobrado._sum.monto ?? 0),
       cobrosFallidosPendientes: conFallido.filter((c) => fallidoPendiente(c.cobros)).length,

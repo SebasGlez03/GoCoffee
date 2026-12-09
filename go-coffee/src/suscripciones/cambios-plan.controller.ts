@@ -69,6 +69,6 @@ export class CambiosPlanController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ResolverCambioDto,
   ) {
-    return this.servicio.resolver(id, dto.aceptar) as Promise<SolicitudCambioPlanRespuesta>;
+    return this.servicio.resolver(id, dto.aceptar, dto.numCicloAplicacion) as Promise<SolicitudCambioPlanRespuesta>;
   }
 }

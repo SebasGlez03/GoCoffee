@@ -1,12 +1,15 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { Aviso } from '../compartido/aviso';
 import { AvisoPanel } from '../compartido/avisos';
 import { Cargando } from '../compartido/cargando';
 import { Confirmar } from '../compartido/confirmar';
 import { EstadoVacio } from '../compartido/estado-vacio';
 import { MensajeError } from '../compartido/mensaje-error';
+import { Paginador } from '../compartido/paginador';
 import { Api, recursoApi } from '../nucleo/api';
 import { aErrorApi } from '../nucleo/errores';
 import {
@@ -24,6 +27,8 @@ import type { CicloAdministracion, CobroRegistrado, EstadoCobro, RegistrarCobroC
 
 type Situacion = 'SIN_COBRO' | 'PAGADO' | 'FALLIDO' | 'SALTADA';
 
+const POR_PAGINA = 20;
+
 const SITUACIONES: { valor: Situacion; texto: string }[] = [
   { valor: 'SIN_COBRO', texto: 'Pendientes de cobro' },
   { valor: 'FALLIDO', texto: 'Con cobro fallido' },
@@ -40,18 +45,22 @@ function situacion(c: CicloAdministracion): Situacion {
 
 @Component({
   selector: 'app-cobros',
-  imports: [ReactiveFormsModule, RouterLink, Aviso, Cargando, Confirmar, EstadoVacio, MensajeError],
+  imports: [ReactiveFormsModule, RouterLink, Aviso, Cargando, Confirmar, EstadoVacio, MensajeError, Paginador],
   templateUrl: './cobros.html',
 })
 export class Cobros {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
 
-  /** ?desde=&hasta=&situacion=&idSuscripcion= */
+  /** ?desde=&hasta=&situacion=&idSuscripcion=&q=&pagina= */
   readonly desde = input<string>();
   readonly hasta = input<string>();
   readonly situacion = input<string>();
   readonly idSuscripcion = input<string>();
+  readonly q = input<string>();
+  readonly pagina = input<string>();
+
+  protected readonly buscador = new FormControl('', { nonNullable: true });
 
   protected readonly rangoDesde = computed(() => (esFechaIso(this.desde()) ? this.desde()! : sumarDias(hoy(), -30)));
   protected readonly rangoHasta = computed(() => (esFechaIso(this.hasta()) ? this.hasta()! : sumarDias(hoy(), 14)));
@@ -64,11 +73,27 @@ export class Cobros {
     () => ({ desde: this.rangoDesde(), hasta: this.rangoHasta(), idSuscripcion: this.suscripcionElegida() }),
   );
 
-  protected readonly visibles = computed(() => {
+  /** Ciclos que pasan los filtros de situación y correo. */
+  protected readonly filtrados = computed(() => {
     if (!this.ciclos.hasValue()) return [];
     const elegida = this.situacionElegida();
-    return this.ciclos.value().filter((c) => !elegida || situacion(c) === elegida);
+    const texto = (this.q() ?? '').trim().toLowerCase();
+    return this.ciclos
+      .value()
+      .filter(
+        (c) =>
+          (!elegida || situacion(c) === elegida) &&
+          (!texto || (c.suscripcion?.usuario?.email ?? '').toLowerCase().includes(texto)),
+      );
   });
+  protected readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.filtrados().length / POR_PAGINA)));
+  protected readonly paginaActual = computed(() =>
+    Math.min(this.totalPaginas(), Math.max(1, Number(this.pagina()) || 1)),
+  );
+  protected readonly visibles = computed(() =>
+    this.filtrados().slice((this.paginaActual() - 1) * POR_PAGINA, this.paginaActual() * POR_PAGINA),
+  );
+  protected readonly porPagina = POR_PAGINA;
   protected readonly conteo = computed(() => {
     const cuenta: Record<Situacion, number> = { SIN_COBRO: 0, PAGADO: 0, FALLIDO: 0, SALTADA: 0 };
     if (this.ciclos.hasValue()) for (const c of this.ciclos.value()) cuenta[situacion(c)] += 1;
@@ -95,8 +120,32 @@ export class Cobros {
   protected readonly fechaCorta = fechaCorta;
   protected readonly moneda = moneda;
 
+  constructor() {
+    effect(() => {
+      const texto = this.q() ?? '';
+      if (texto !== this.buscador.value) this.buscador.setValue(texto, { emitEvent: false });
+    });
+    this.buscador.valueChanges
+      .pipe(
+        map((texto) => texto.trim()),
+        debounceTime(300),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((texto) => this.filtrar({ q: texto || null }));
+  }
+
+  /** Cambiar un filtro regresa a la primera página. */
   protected filtrar(cambios: Record<string, string | null>) {
-    void this.router.navigate([], { queryParams: cambios, queryParamsHandling: 'merge', replaceUrl: true });
+    void this.router.navigate([], {
+      queryParams: { ...cambios, pagina: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  protected irAPagina(pagina: number) {
+    void this.router.navigate([], { queryParams: { pagina: pagina > 1 ? pagina : null }, queryParamsHandling: 'merge' });
   }
 
   protected elegirFecha(campo: 'desde' | 'hasta', valor: string) {
@@ -104,6 +153,7 @@ export class Cobros {
   }
 
   protected limpiarFiltros() {
+    this.buscador.setValue('', { emitEvent: false });
     void this.router.navigate([], { queryParams: {}, replaceUrl: true });
   }
 

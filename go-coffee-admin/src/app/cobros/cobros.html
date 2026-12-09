@@ -25,12 +25,22 @@
       </select>
     </div>
     <div class="gc-campo">
+      <label for="buscar-cobro">Correo del cliente</label>
+      <input
+        id="buscar-cobro"
+        type="search"
+        data-buscador
+        placeholder="Buscar por correo"
+        autocomplete="off"
+        [formControl]="buscador"
+      />
+    </div>
+    <div class="gc-campo">
       <label for="suscripcion">Suscripción</label>
       <input
         id="suscripcion"
         type="search"
         inputmode="numeric"
-        data-buscador
         placeholder="Número"
         [value]="suscripcionElegida()"
         (change)="filtrar({ idSuscripcion: $any($event.target).value.replace('#', '').trim() || null })"
@@ -49,14 +59,14 @@
     <app-cargando texto="Cargando ciclos…" />
   } @else if (ciclos.error()) {
     <app-mensaje-error [error]="ciclos.error()" (reintentar)="ciclos.reload()" />
-  } @else if (visibles().length === 0) {
+  } @else if (filtrados().length === 0) {
     <app-estado-vacio icono="💳" titulo="No hay ciclos que mostrar">
       No hay ciclos en ese periodo con los filtros elegidos.
       <button accion type="button" class="gc-boton gc-boton--secundario" (click)="limpiarFiltros()">Restablecer filtros</button>
     </app-estado-vacio>
   } @else {
     <p class="pa-resumen">
-      {{ visibles().length }} ciclos · {{ conteo().SIN_COBRO }} pendientes · {{ conteo().FALLIDO }} fallidos ·
+      {{ filtrados().length }} ciclos · {{ conteo().SIN_COBRO }} pendientes · {{ conteo().FALLIDO }} fallidos ·
       {{ conteo().PAGADO }} pagados
     </p>
     <div class="pa-tabla__contenedor">
@@ -116,6 +126,15 @@
         </tbody>
       </table>
     </div>
+    @if (totalPaginas() > 1) {
+      <app-paginador
+        [pagina]="paginaActual()"
+        [porPagina]="porPagina"
+        [total]="filtrados().length"
+        [totalPaginas]="totalPaginas()"
+        (cambiar)="irAPagina($event)"
+      />
+    }
   }
 </div>
 
