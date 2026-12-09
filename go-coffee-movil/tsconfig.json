@@ -1,0 +1,9 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@contrato": ["../go-coffee/src/contrato/contrato.ts"]
+    }
+  }
+}

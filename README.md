@@ -1,14 +1,15 @@
 # GoCoffee · Equipo 6
 
-Sistema de suscripciones de café en grano y molido. El repositorio tiene tres aplicaciones independientes:
+Sistema de suscripciones de café en grano y molido. El repositorio tiene cuatro aplicaciones independientes:
 
 | Carpeta | Qué es | Tecnología | Dirección local |
 |---|---|---|---|
 | `go-coffee/` | **Servicio** (Avance 2): API REST con las reglas del negocio | NestJS + Prisma + PostgreSQL (Supabase) | http://localhost:3000 |
 | `go-coffee-frontend/` | **Portal del cliente** (Avance 3) | React + Vite + TypeScript | http://localhost:5173 |
 | `go-coffee-admin/` | **Panel administrativo** (Avance 4) | Angular 22 | http://localhost:5174 |
+| `go-coffee-movil/` | **App móvil del cliente** (Avance 5) | React Native + Expo | En el teléfono, con Expo Go o el APK |
 
-El portal y el panel no tocan la base de datos: le piden todo al mismo servicio por HTTP.
+El portal, el panel y la app no tocan la base de datos: le piden todo al mismo servicio por HTTP.
 
 ---
 
@@ -100,6 +101,17 @@ Se configura en `go-coffee-admin/src/environments/`:
 - `environment.ts` → lo usa `npm run build`: `apiUrl: 'http://localhost:3000'`
 
 Cambia `apiUrl` y reinicia `npm start`. Más detalle en [`go-coffee-admin/README.md`](go-coffee-admin/README.md).
+
+## 4. App móvil (teléfono)
+
+```bash
+cd go-coffee-movil
+npm install
+copy .env.example .env      # y escribe la IP de tu computadora en EXPO_PUBLIC_API_URL
+npx expo start              # escanea el QR con Expo Go (iPhone o Android)
+```
+
+En el teléfono `localhost` no sirve: usa la IP de la computadora que corre el servicio (`ipconfig`), con ambos en la misma red Wi-Fi. Cómo generar el APK instalable y cómo funcionan los recordatorios: [`go-coffee-movil/README.md`](go-coffee-movil/README.md).
 
 ---
 

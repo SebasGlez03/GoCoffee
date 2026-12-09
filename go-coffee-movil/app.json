@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "GoCoffee",
+    "slug": "go-coffee-movil",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1b2530"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "mx.itson.gocoffee"
+    },
+    "android": {
+      "package": "mx.itson.gocoffee",
+      "adaptiveIcon": {
+        "backgroundColor": "#1b2530",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "color": "#b7793f"
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "29a59a78-4f08-4e4f-a6a4-3584d21afb1b"
+      }
+    }
+  }
+}
